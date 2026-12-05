@@ -45,6 +45,7 @@ DEST = REPO_ROOT / "build" / "docs"
 # names. Zensical serves nothing from outside a locale's `docs_dir`, so each
 # locale gets its own copy.
 ASSETS = REPO_ROOT / "docs" / "assets"
+SEARCH_CONSOLE_TOKEN = REPO_ROOT / "docs" / "google5fc2dc500b4e4e00.html"
 
 # One config per locale, each with its own `nav` -- see the note in mkdocs.yml.
 NAV_CONFIGS = {"en": REPO_ROOT / "mkdocs.yml", "ja": REPO_ROOT / "mkdocs.ja.yml"}
@@ -189,6 +190,7 @@ def main() -> None:
 
     for locale in counts:
         shutil.copytree(ASSETS, DEST / locale / "assets")
+    shutil.copy2(SEARCH_CONSOLE_TOKEN, DEST / "en")
 
     print(f"generated {counts['en']} en + {counts['ja']} ja pages under {DEST.relative_to(REPO_ROOT)}")
 
