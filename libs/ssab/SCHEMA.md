@@ -119,7 +119,7 @@ The following ssae pack and model-level fields are not included in ssab:
 The following ssae `SsPart` fields are editor-only and not included in ssab:
 
 - `array_index`, `show`, `locked`, `color_label` (editor UI state)
-- `inherit_type`, `inherit_rates` (`HIDE` is resolved at conversion time; the other rates are not used)
+- `inherit_type`, `inherit_rates` (the per-part Inheritance Settings, which SpriteStudio 6 deprecated. The converter refuses a pack that turns them on: a root whose rates differ from the defaults, or a part that does not follow its parent's settings. With the defaults every part multiplies in its parent's opacity and inherits neither flips nor hide. SpriteStudio's "Convert Deprecated Features To Ver.6 Compatible." bakes them into keys)
 - `bone_length`, `bone_position`, `bone_rotation` (bone editing data)
 - `weight_position`, `weight_impact`, `mesh_weight_type`, `mesh_weight_strong` (mesh weight editing)
 - `ik_depth`, `ik_rotation_arrow` (IK solver parameters)
