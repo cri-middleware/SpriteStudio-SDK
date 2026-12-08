@@ -81,7 +81,7 @@ fn main() -> ExitCode {
         config.output = None;
     }
 
-    let mut handlers: Vec<JoinHandle<Result<(), ssconverter::ConverterError>>> = vec![];
+    let mut handlers: Vec<JoinHandle<Result<Vec<ssconverter::Problem>, ssconverter::ConverterError>>> = vec![];
     sspj_paths.iter().for_each(|path_buf| {
         println!("Converting {:?}...", path_buf.display());
         handlers.push({
@@ -92,10 +92,19 @@ fn main() -> ExitCode {
     });
     // Every conversion is joined, so a failure neither cuts the others short nor
     // hides theirs.
+    // A problem does not fail the conversion, so it does not change the exit status
+    // either: it is printed as a warning, by project, for whoever reads the output.
     let mut failed = 0;
+    let mut problems = 0;
     for (path, handler) in sspj_paths.iter().zip(handlers) {
         let error = match handler.join() {
-            Ok(Ok(())) => continue,
+            Ok(Ok(found)) => {
+                for problem in &found {
+                    eprintln!("Warning: {}: {}", path.display(), problem);
+                }
+                problems += found.len();
+                continue;
+            }
             Ok(Err(e)) => e.to_string(),
             Err(_) => "the conversion panicked".to_string(),
         };
@@ -103,6 +112,9 @@ fn main() -> ExitCode {
         failed += 1;
     }
 
+    if problems > 0 {
+        eprintln!("{} {} the players will not show as SpriteStudio does.", problems, if problems == 1 { "warning names something" } else { "warnings name things" });
+    }
     if failed > 0 {
         eprintln!("{} of {} conversions failed.", failed, sspj_paths.len());
     }

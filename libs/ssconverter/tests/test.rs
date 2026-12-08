@@ -28,7 +28,7 @@ mod tests {
 
             let r = convert_sspj_to_ssab_files(&sspj_path, &config, &|_msg: &str| {});
             match r {
-                Ok(_) => {}
+                Ok(problems) => assert!(problems.is_empty(), "{f} has problems, so a fixture or a check is wrong: {problems:?}"),
                 Err(e) => panic!("{:?}", e),
             }
         });
@@ -192,5 +192,38 @@ mod tests {
         }
         assert!(checked > 0, "no animations were emitted, so nothing was checked");
         assert!(saw_offset_pivot, "no animation carried a non-zero pivot, so the fixture no longer exercises the case");
+    }
+
+    fn copy_dir(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap() {
+            let path = entry.unwrap().path();
+            let dest = to.join(path.file_name().unwrap());
+            if path.is_dir() { copy_dir(&path, &dest) } else { std::fs::copy(&path, &dest).map(|_| ()).unwrap() }
+        }
+    }
+
+    /// A text part set as a mask converts, and the conversion says that the players
+    /// will not show it as SpriteStudio does.
+    #[test]
+    fn a_text_mask_converts_and_is_reported() {
+        let project = get_test_base_path().join("target").join("ssab_text_mask_test_output");
+        if project.exists() {
+            std::fs::remove_dir_all(&project).unwrap();
+        }
+        copy_dir(&get_test_base_path().join("tests/allPartsV7"), &project);
+        // The first text part in the pack is text_2.
+        let ssae = project.join("text.ssae");
+        let authored = std::fs::read_to_string(&ssae).unwrap();
+        std::fs::write(&ssae, authored.replacen("<textMask>0</textMask>", "<textMask>1</textMask>", 1)).unwrap();
+
+        let mut config = ConverterConfig::default();
+        config.output = Some(project.join("out").into_os_string());
+        let problems = convert_sspj_to_ssab_files(&project.join("allPartsV7.sspj"), &config, &|_msg: &str| {}).expect("a problem does not stop the conversion");
+
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert_eq!(problems[0].kind, ssconverter::ProblemKind::TextMask);
+        assert_eq!(problems[0].part.as_deref(), Some("text_2"));
+        assert!(project.join("out").join("text.ssab").exists(), "the pack was not written");
     }
 }

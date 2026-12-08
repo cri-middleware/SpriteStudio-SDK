@@ -76,6 +76,11 @@ void on_conversion_complete(Context* ctx) {
     
     if (result == CConverterError::Success) {
         printf("変換成功！\n");
+        // 変換はできたが、SpriteStudio と違って再生されるもの（1 件 1 行）。
+        // 失敗ではないので、エディタの警告と同じ出し方で出します。
+        for (uintptr_t i = 0; i < ss_converter_problem_count(ctx); ++i) {
+            printf("警告: %s\n", ss_converter_problem_at(ctx, i));
+        }
     } else {
         // エラー詳細の取得
         const char* err_msg = nullptr;
@@ -91,6 +96,8 @@ void on_conversion_complete(Context* ctx) {
     ss_converter_destroy(ctx);
 }
 ```
+
+変換に成功しても、問題が付いていることがあります。変換はできるが、SpriteStudio の見え方と違って再生されるもので、たとえばマスクにしたテキストパーツです。`ss_converter_get_result` が問題を埋めるので、その後で読みます。各行は角括弧の短いコード（`[text-mask]`）で始まり、このコードはリリースをまたいで変わりません。
 
 ## 3. 高度な機能
 
