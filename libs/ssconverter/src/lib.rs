@@ -29,12 +29,19 @@
 //!
 //! # fn main() -> Result<(), ssconverter::ConverterError> {
 //! let config = ConverterConfig::default(); // `output: None` writes next to the project
-//! convert_sspj_to_ssab_files(Path::new("assets/character.sspj"), &config, &|msg: &str| {
+//! let problems = convert_sspj_to_ssab_files(Path::new("assets/character.sspj"), &config, &|msg: &str| {
 //!     println!("{msg}");
 //! })?;
+//! for problem in &problems {
+//!     eprintln!("warning: {problem}");
+//! }
 //! # Ok(())
 //! # }
 //! ```
+//!
+//! The conversion returns the [`Problem`]s it noticed without stopping on them: things
+//! that convert but play back differently from how SpriteStudio shows them. An empty
+//! list means there were none; what stops a conversion is a [`ConverterError`].
 //!
 //! Use [`convert_sspj_to_ssab_files_cancellable`] instead when a GUI needs to abort a
 //! long conversion; it takes an `&AtomicBool` that is polled between work items.
@@ -72,11 +79,13 @@ mod cache;
 mod converter;
 mod model_t;
 mod parallel;
+mod problem;
 #[cfg(feature = "scan")]
 pub mod utility;
 mod utils;
 pub use converter::converter::*;
 pub use converter::converter_error::*;
+pub use problem::{Problem, ProblemKind};
 // Version string (CARGO_PKG_VERSION + short git sha). Exposed as public API so
 // every embedder — CLI, Tauri (native), C-API (ffi), and the web bindings —
 // can report the converter version through a single source of truth.

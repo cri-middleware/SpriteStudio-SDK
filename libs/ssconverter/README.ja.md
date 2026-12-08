@@ -70,6 +70,7 @@ void convert() {
 # アーキテクチャ
 
 - **`converter`**: 変換の入口（`convert_sspj_to_ssab_files` とその派生）、`ConvertConfig`、`ConverterError`。
+- **`problem`**: `Problem` と `ProblemKind`。変換が止めずに知らせるもの（変換はできるが、SpriteStudio の見え方と違って再生されるもの）。
 - **`model_t`**: `sspj` のデータ構造を `ssab` の Object API の構造体（`…T`）へ対応付ける処理。パーツ、アニメーションとキーフレーム、セルマップ、エフェクト、サウンド、フォント。
 - **`cache`**: FlatBuffers オブジェクトのキャッシュと重複排除ロジックを実装し、ファイルサイズを削減します。
 - **`scan`**: バッチ変換向けに `.sspj` を探索する上限付きディレクトリ走査（`scan` feature）。

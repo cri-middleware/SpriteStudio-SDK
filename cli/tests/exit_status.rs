@@ -44,3 +44,32 @@ fn every_project_that_fails_is_reported() {
         assert!(stderr.contains(name), "stderr does not name {name}:\n{stderr}");
     }
 }
+
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).expect("create a directory");
+    for entry in std::fs::read_dir(from).expect("read the fixture") {
+        let path = entry.expect("read an entry").path();
+        let dest = to.join(path.file_name().expect("a file name"));
+        if path.is_dir() {
+            copy_dir(&path, &dest);
+        } else {
+            std::fs::copy(&path, &dest).expect("copy a file");
+        }
+    }
+}
+
+/// A problem is a warning, not a failure: it is named on stderr and the run succeeds.
+#[test]
+fn a_problem_warns_without_failing_the_run() {
+    let dir = scratch("problem");
+    let project = dir.join("allPartsV7");
+    copy_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/allPartsV7"), &project);
+    let ssae = project.join("text.ssae");
+    let authored = std::fs::read_to_string(&ssae).expect("read the pack");
+    std::fs::write(&ssae, authored.replacen("<textMask>0</textMask>", "<textMask>1</textMask>", 1)).expect("write the pack");
+    let out = dir.join("out");
+    let (ok, stderr) = run(&[project.join("allPartsV7.sspj").as_os_str(), OsStr::new("-o"), out.as_os_str()]);
+    assert!(ok, "a warning failed the run:\n{stderr}");
+    assert!(stderr.contains("[text-mask] text: part \"text_2\""), "stderr does not name the problem:\n{stderr}");
+    assert!(out.join("text.ssab").exists(), "the pack was not written");
+}
