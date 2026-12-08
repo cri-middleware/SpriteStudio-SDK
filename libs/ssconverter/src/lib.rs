@@ -29,9 +29,12 @@
 //!
 //! # fn main() -> Result<(), ssconverter::ConverterError> {
 //! let config = ConverterConfig::default(); // `output: None` writes next to the project
-//! convert_sspj_to_ssab_files(Path::new("assets/character.sspj"), &config, &|msg: &str| {
+//! let files = convert_sspj_to_ssab_files(Path::new("assets/character.sspj"), &config, &|msg: &str| {
 //!     println!("{msg}");
 //! })?;
+//! for binary in &files.binaries {
+//!     println!("{} holds {:?}", files.output_dir.join(&binary.file_name).display(), binary.names);
+//! }
 //! # Ok(())
 //! # }
 //! ```

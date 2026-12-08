@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`ssconverter-cli --json`**: prints one JSON object on stdout in place of the progress log. For each project it lists the binaries written, with the animation or sequence names each holds, and the assets they load, or the error that stopped it; it also lists the paths given that do not exist. A script or a coding assistant reads it instead of parsing the log. The exit status does not change.
+- **What a conversion wrote, in Rust**: `convert_sspj_to_ssab_files` and `convert_sspj_to_ssab_files_cancellable` return `ConvertedFiles` (the output directory, each binary with its kind and names, and the assets) where they returned `()`. A caller that only applies `?` is unaffected. The C ABI and the wasm bindings do not change.
+
 ### Changed
 - **The converter refuses the per-part Inheritance Settings**: a pack whose root's inheritance rates differ from the defaults, or with a part that does not follow its parent's settings, fails to convert with an error naming the parts. SpriteStudio 6 deprecated these settings and the players do not follow them, so such a pack used to convert and draw differently: a part set not to inherit opacity drew more transparent than in SpriteStudio. SpriteStudio's "Convert Deprecated Features To Ver.6 Compatible." bakes them into keys.
 - **The converter refuses a text part set as a mask**: a pack with one fails to convert with an error naming the parts. SpriteStudio uses such a part as a mask, but the players draw text themselves and have no glyphs to write the mask with, so the pack used to convert and then draw nothing for the part and mask nothing. Use a shape, 9-slice or Mask part as the mask instead.

@@ -231,7 +231,7 @@ pub unsafe extern "C" fn ss_converter_convert(ctx: *mut Context, sspj: *const c_
             };
             let result = catch_unwind(AssertUnwindSafe(|| crate::converter::converter::convert_sspj_to_ssab_files_cancellable(sspj_path.as_path(), &c, &on_log, &should_stop_clone)));
             match result {
-                Ok(res) => res,
+                Ok(res) => res.map(|_| ()),
                 Err(_) => Err(crate::ConverterError::ConversionFailed("Rust thread panicked".into())),
             }
         });
