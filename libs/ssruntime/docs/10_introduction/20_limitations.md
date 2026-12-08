@@ -84,5 +84,17 @@ A mesh part bound to bones is drawn from the world-space vertices the bones defo
 
 → [Player API Conventions §9](../20_design/30_api_conventions.md#9-reading-a-part)
 
+## 11. Parts are drawn in draw priority order only
+
+SpriteStudio's animation settings include a mode that orders parts by their Z position. The ssab does not carry this setting, and the Brain orders the parts of every animation by draw priority, so an animation set to order by Z is drawn in a different order than in SpriteStudio. A Player cannot correct this: the artist sets the animation back to ordering by priority in SpriteStudio and sets the draw priorities. Tell your Player's users so.
+
+→ [Render Loop §2](../30_core/40_render_loop.md#2-drawing-with-drawbatch)
+
+## 12. Soft masks behave as ordinary masks
+
+A soft mask in SpriteStudio uses the mask's alpha gradient as it is, so the edge of the masked area is gradual. The ssab does not carry the soft mask setting, and the Brain treats a soft mask as an ordinary mask: the edge is cut at the cutout threshold and comes out hard.
+
+→ [Mask §2-5](../40_parts/40_mask.md#2-5-cutout-threshold)
+
 ---
 [Back to contents](../README.md)
