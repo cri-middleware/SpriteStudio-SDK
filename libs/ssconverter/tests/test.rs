@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use rayon::prelude::*;
-    use ssconverter::{ConverterConfig, convert_sspj_to_ssab_files};
+    use ssconverter::{BinaryKind, ConverterConfig, convert_sspj_to_ssab_files};
     use std::path::{Path, PathBuf};
 
     static TARGET_SSPJ_FILES: [&str; 5] = ["tests/ParticleEffect/ParticleEffect.sspj", "tests/allAttributeV7/allAttributeV7.sspj", "tests/allPartsV7/allPartsV7.sspj", "tests/overall/overall.sspj", "tests/Doll/Doll.sspj"];
@@ -110,6 +110,41 @@ mod tests {
             checked += 1;
         }
         assert!(checked >= 2, "expected an .ssab and an .ssqb, checked {checked}");
+    }
+
+    /// The return value lists what the call wrote, so a caller does not read it back
+    /// from the log or the directory.
+    #[test]
+    fn the_return_value_says_what_was_written() {
+        let out_dir = get_test_base_path().join("target").join("ssab_return_value_test_output");
+        if out_dir.exists() {
+            std::fs::remove_dir_all(&out_dir).unwrap();
+        }
+        let sspj = get_test_base_path().join("tests/Ringo/Ringo.sspj");
+        let mut config = ConverterConfig::default();
+        config.output = Some(out_dir.as_os_str().to_os_string());
+        let files = convert_sspj_to_ssab_files(&sspj, &config, &|_msg: &str| {}).expect("conversion failed");
+
+        assert_eq!(files.output_dir, out_dir);
+        let mut on_disk = std::fs::read_dir(&out_dir).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).filter(|name| name.ends_with(".ssab") || name.ends_with(".ssqb")).collect::<Vec<_>>();
+        on_disk.sort();
+        assert_eq!(files.binaries.iter().map(|binary| binary.file_name.clone()).collect::<Vec<_>>(), on_disk, "every binary written, by file name");
+        for binary in &files.binaries {
+            let buf = std::fs::read(out_dir.join(&binary.file_name)).unwrap();
+            let names = match binary.kind {
+                BinaryKind::Ssab => ssab::ssab::ss::format::root_as_ss_anime_binary(&buf).expect("not a readable .ssab").animations().iter().map(|a| a.name().to_string()).collect::<Vec<_>>(),
+                BinaryKind::Ssqb => ssab::ssqb::ss::format::root_as_ss_sequence_binary(&buf).expect("not a readable .ssqb").sequence_list().iter().map(|s| s.name().to_string()).collect::<Vec<_>>(),
+                _ => unreachable!("a kind this test does not know"),
+            };
+            assert_eq!(binary.names, names, "{}", binary.file_name);
+        }
+        assert!(files.binaries.iter().any(|binary| binary.kind == BinaryKind::Ssqb), "the fixture no longer has a sequence");
+        assert_eq!(files.assets, vec![PathBuf::from("Ringo.png")]);
+        assert!(out_dir.join(&files.assets[0]).exists());
+
+        config.convert_config.embedded = true;
+        let embedded = convert_sspj_to_ssab_files(&sspj, &config, &|_msg: &str| {}).expect("conversion failed");
+        assert!(embedded.assets.is_empty(), "an embedded conversion copies no asset: {:?}", embedded.assets);
     }
 
     /// The output can be the project's own folder, where the assets already are. They

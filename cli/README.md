@@ -58,6 +58,7 @@ $ ssconverter-cli project.sspj -o ./output_folder
 ### Options (Single Mode)
 - `-e`, `--embedded`: Embed referenced assets (images, etc.) directly into the generated `.ssab` file.
 - `-o`, `--out-dir <directory>`: Specify the output directory for generated files.
+- `--json`: Print one JSON object on stdout in place of the progress log ([JSON report](#json-report)).
 - `-h`, `--help`: Print help information.
 - `-V`, `--version`: Print version information.
 
@@ -77,6 +78,7 @@ $ ssconverter-cli ./assets/projects ./extra_assets
 
 ### Options (Batch Mode)
 - `-e`, `--embedded`: Embed referenced assets directly into the generated `.ssab` files.
+- `--json`: Print one JSON object on stdout in place of the progress log ([JSON report](#json-report)).
 - `-h`, `--help`: Print help information.
 - `-V`, `--version`: Print version information.
 
@@ -114,6 +116,41 @@ For each `.sspj` converted, a directory is produced next to the source file (unl
 | `--embedded` | `<name>_emb/` | Same as above, but referenced assets are inlined into each `.ssab` (no separate texture copies) |
 
 The run prints a line for each binary it wrote, `Wrote <path> (animations: …)` or, for an `.ssqb`, `(sequences: …)`: the names a player can be asked to play.
+
+## JSON report
+
+With `--json`, the run prints one JSON object on stdout in place of the progress log, and nothing on stderr. A script or a coding assistant reads what each project wrote, or why it failed, from there instead of from the log. The exit status does not change.
+
+Converting `Ringo.sspj` with `-o out` prints this, with the name lists shortened:
+
+```json
+{
+  "ok": true,
+  "converter": "7.0.0-beta.1+74d9805",
+  "ssab_schema": 1,
+  "ssqb_schema": 1,
+  "projects": [
+    {
+      "path": "/work/Ringo.sspj",
+      "ok": true,
+      "output_dir": "out",
+      "binaries": [
+        { "path": "out/Ringo.ssab", "animations": ["attack1", "attack2"] },
+        { "path": "out/Ringo.ssqb", "sequences": ["attack", "dead"] },
+        { "path": "out/Ringo_tyu.ssab", "animations": ["anime_1"] }
+      ],
+      "assets": ["out/Ringo.png"]
+    }
+  ],
+  "missing": []
+}
+```
+
+- `ok` is `false` when a project fails, a path given does not exist, or no `.sspj` is found at the paths. The last also sets a top-level `error.message`.
+- A project that fails has `"ok": false` and an `error.message`, the text the log prints, in place of `output_dir`, `binaries` and `assets`.
+- An `.ssab` lists its `animations` and an `.ssqb` its `sequences`: the names a player can be asked to play. `assets` are the files the `.ssab` files load, and stay empty with `--embedded`. Both are joined onto `output_dir`, so they open from where the run started.
+- `missing` lists the paths given that do not exist.
+- Later releases may add keys. The ones here keep their meaning.
 
 # Next Steps
 
