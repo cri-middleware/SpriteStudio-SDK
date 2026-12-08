@@ -57,6 +57,26 @@ fn validate_inheritance(anime_pack: &sspj::ssae::SsAnimePack) -> Result<(), crat
     )))
 }
 
+/// SpriteStudio uses a text part set as a mask as one, but the players draw
+/// text themselves and the runtime has no glyphs to write mask coverage with,
+/// so it leaves such a part out: it draws nothing and masks nothing. A pack
+/// with one is refused rather than converted into something that looks
+/// different.
+fn validate_text_masks(anime_pack: &sspj::ssae::SsAnimePack) -> Result<(), crate::ConverterError> {
+    let names = anime_pack.model.part_list.iter().filter(|part| part.part_type == sspj::sstypes::SsPartType::Text && part.text_mask).map(|part| format!("\"{}\"", part.name)).collect::<Vec<_>>();
+    if names.is_empty() {
+        return Ok(());
+    }
+    let (noun, verb) = if names.len() == 1 { ("part", "is") } else { ("parts", "are") };
+    Err(crate::ConverterError::ConversionFailed(format!(
+        "{}: text {} {} {} set as a mask, which the players do not support: such a part draws nothing and masks nothing. Use a shape, 9-slice or Mask part as the mask instead.",
+        anime_pack.name,
+        noun,
+        names.join(", "),
+        verb
+    )))
+}
+
 pub fn convert_ss_anime_binary_t(anime_pack: &sspj::ssae::SsAnimePack, sspj: &sspj::sspj::SsProject, asset_provider: &dyn crate::asset_provider::AssetProvider, embedded: bool) -> Result<ssab::ssab::ss::format::SsAnimeBinaryT, crate::ConverterError> {
     let using_effect_file_names = anime_pack.model.part_list.iter().filter_map(|part| if part.part_type == sspj::sstypes::SsPartType::Effect { Some(part.ref_effect_name.to_string()) } else { None }).collect::<HashSet<String>>();
     let using_effect_file_list = using_effect_file_names.iter().filter_map(|using_effect_file_name| sspj.effect_file_list.iter().find(|effect_file| effect_file.name == *using_effect_file_name)).collect::<Vec<_>>();
@@ -119,6 +139,7 @@ pub fn convert_ss_anime_binary_t(anime_pack: &sspj::ssae::SsAnimePack, sspj: &ss
     anime_binary.parts = model_t::animedata::convert_part_list(anime_pack);
     validate_part_list(anime_pack)?;
     validate_inheritance(anime_pack)?;
+    validate_text_masks(anime_pack)?;
     let parts_map: HashMap<String, &sspj::ssae::SsPart> = anime_pack.model.part_list.iter().map(|part| (part.name.to_string(), part)).collect();
     let cellmap_lookup = model_t::animedata::CellmapResolver::new(&anime_pack.cellmap_names);
     let (animations, keyframes) = model_t::animedata::convert_animation_data_list(anime_pack, &parts_map, &sound_list_id_to_name_hash, &cellmap_lookup)?;
@@ -291,5 +312,58 @@ mod tests {
         let e = validate_inheritance(&pack).expect_err("both parts use the deprecated settings");
         let message = format!("{e}");
         assert!(message.contains("parts \"") && message.contains(&format!("\"{child_name}\" use ")), "{message}");
+    }
+
+    fn load_text_pack() -> sspj::ssae::SsAnimePack {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/allPartsV7/text.ssae");
+        sspj::ssae::SsAnimePack::load_from_file(&path).expect("failed to load the fixture")
+    }
+
+    fn text_parts(pack: &mut sspj::ssae::SsAnimePack) -> impl Iterator<Item = &mut sspj::ssae::SsPart> {
+        pack.model.part_list.iter_mut().filter(|part| part.part_type == sspj::sstypes::SsPartType::Text)
+    }
+
+    #[test]
+    fn text_parts_that_are_not_masks_validate() {
+        let mut pack = load_text_pack();
+        assert!(text_parts(&mut pack).next().is_some(), "the fixture has no text part, so this test checks nothing");
+        validate_text_masks(&pack).expect("no text part in the fixture is a mask");
+    }
+
+    #[test]
+    fn a_text_part_set_as_a_mask_is_an_error() {
+        let mut pack = load_text_pack();
+        let part = text_parts(&mut pack).next().expect("the fixture has a text part");
+        part.text_mask = true;
+        let name = part.name.clone();
+        let e = validate_text_masks(&pack).expect_err("the runtime leaves a text mask out");
+        let message = format!("{e}");
+        assert!(message.contains(&format!("text part \"{name}\" is set as a mask")), "{message}");
+        assert!(message.contains("Use a shape, 9-slice or Mask part"), "the error says what to use instead: {message}");
+    }
+
+    #[test]
+    fn every_text_mask_is_named() {
+        let mut pack = load_text_pack();
+        let names = text_parts(&mut pack)
+            .take(2)
+            .map(|part| {
+                part.text_mask = true;
+                part.name.clone()
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(names.len(), 2, "the fixture needs two text parts");
+        let message = format!("{}", validate_text_masks(&pack).expect_err("both text parts are masks"));
+        assert!(message.contains(&format!("text parts \"{}\", \"{}\" are", names[0], names[1])), "{message}");
+    }
+
+    #[test]
+    fn a_shape_set_as_a_mask_validates() {
+        let mut pack = load_text_pack();
+        let part = text_parts(&mut pack).next().expect("the fixture has a text part");
+        part.part_type = sspj::sstypes::SsPartType::Shape;
+        part.text_mask = true;
+        part.shape_mask = true;
+        validate_text_masks(&pack).expect("the runtime masks with a shape");
     }
 }
