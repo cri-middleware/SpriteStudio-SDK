@@ -7,9 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **Conversion problems**: a conversion returns what it noticed without stopping on it, things that convert but play back differently from how SpriteStudio shows them. The first is a text part set as a mask (`[text-mask]`), which draws nothing and masks nothing in the players. The Rust API returns them as `Vec<Problem>` from `convert_sspj_to_ssab_files` and its cancellable twin, the C-API through `ss_converter_problem_count` and `ss_converter_problem_at` after `ss_converter_get_result`, the web bindings as `problems` on the result, and `ssconverter-cli` as `Warning:` lines on stderr that leave the exit status alone.
-
 ### Changed
 - **The converter refuses the per-part Inheritance Settings**: a pack whose root's inheritance rates differ from the defaults, or with a part that does not follow its parent's settings, fails to convert with an error naming the parts. SpriteStudio 6 deprecated these settings and the players do not follow them, so such a pack used to convert and draw differently: a part set not to inherit opacity drew more transparent than in SpriteStudio. SpriteStudio's "Convert Deprecated Features To Ver.6 Compatible." bakes them into keys.
 
