@@ -22,9 +22,9 @@ impl Default for ConvertConfig {
 // sequence names of an `.ssqb`.
 pub(crate) type Contents = HashMap<String, Vec<String>>;
 
-// A converted project: the project itself, each binary's bytes by file name, their
-// `Contents`, and the problems the conversion noticed.
-pub(crate) type Converted = (sspj::sspj::SsProject, HashMap<String, Vec<u8>>, Contents, Vec<crate::Problem>);
+// A converted project: the project itself, each binary's bytes by file name, and their
+// `Contents`.
+pub(crate) type Converted = (sspj::sspj::SsProject, HashMap<String, Vec<u8>>, Contents);
 
 // The in-memory conversion core. Crate-private because `AssetProvider` is: an
 // external caller could never name the parameter type. The entry points the crate
@@ -133,8 +133,7 @@ where
         contents.insert(output_file.clone(), names);
         bin_map.insert(output_file, data);
     }
-    let problems = crate::problem::find_problems(&sspj);
-    Ok((sspj, bin_map, contents, problems))
+    Ok((sspj, bin_map, contents))
 }
 
 #[derive(Debug, Clone, Default)]
@@ -143,29 +142,21 @@ pub struct ConverterConfig {
     pub output: Option<OsString>,
 }
 
-/// Converts the `.sspj` at `path` and writes the binaries, and for non-embedded output the
-/// assets they reference, into `config.output` (by default a folder next to the project).
-///
-/// Returns the problems the conversion noticed without stopping on them, empty when there
-/// were none.
 #[cfg(feature = "native")]
-pub fn convert_sspj_to_ssab_files<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F) -> Result<Vec<crate::Problem>, crate::converter::converter_error::ConverterError>
+pub fn convert_sspj_to_ssab_files<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F) -> Result<(), crate::converter::converter_error::ConverterError>
 where
     F: Fn(&str) + Sync + Send,
 {
     convert_sspj_to_ssab_files_cancellable(path, config, on_log, &AtomicBool::new(false))
 }
 
-/// [`convert_sspj_to_ssab_files`], polling `should_stop` between work items so that a
-/// GUI can abort a long conversion. An aborted conversion returns
-/// [`ConverterError::Aborted`](crate::ConverterError::Aborted).
 #[cfg(feature = "native")]
-pub fn convert_sspj_to_ssab_files_cancellable<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F, should_stop: &AtomicBool) -> Result<Vec<crate::Problem>, crate::converter::converter_error::ConverterError>
+pub fn convert_sspj_to_ssab_files_cancellable<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F, should_stop: &AtomicBool) -> Result<(), crate::converter::converter_error::ConverterError>
 where
     F: Fn(&str) + Sync + Send,
 {
     let asset_provider = crate::asset_provider::create_asset_provider(path)?;
-    let (sspj, convert_result, contents, problems) = convert_sspj_to_ssab_data_cancellable(asset_provider.as_ref(), &config.convert_config, on_log, should_stop)?;
+    let (sspj, convert_result, contents) = convert_sspj_to_ssab_data_cancellable(asset_provider.as_ref(), &config.convert_config, on_log, should_stop)?;
 
     let outdir_path = match &config.output {
         Some(out_dir) => std::path::PathBuf::from(&out_dir),
@@ -241,7 +232,7 @@ where
             .collect::<Result<Vec<_>, _>>()?;
     }
 
-    Ok(problems)
+    Ok(())
 }
 
 #[cfg(feature = "native")]

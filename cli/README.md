@@ -86,8 +86,6 @@ _Note: The `--out-dir` option is not available in batch mode._
 
 In either mode, the run exits with a non-zero status when a path given does not exist, when no `.sspj` is found at the paths, or when a project fails to convert. Every such path and project is named on stderr, and the projects that can be converted still are.
 
-A project that converts but will play back differently from how SpriteStudio shows it, such as one with a text part set as a mask, does not change the exit status. Each such problem is a `Warning:` line on stderr, naming the project and starting with a short code in brackets, `[text-mask]`, that stays the same between releases.
-
 # Examples
 
 **1. Basic Conversion**

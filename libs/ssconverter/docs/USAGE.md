@@ -78,11 +78,6 @@ void on_conversion_complete(Context* ctx) {
     
     if (result == CConverterError::Success) {
         printf("Conversion successful!\n");
-        // Things that converted but play back differently from SpriteStudio, one line each.
-        // Show them the way your editor shows a warning; they are not failures.
-        for (uintptr_t i = 0; i < ss_converter_problem_count(ctx); ++i) {
-            printf("Warning: %s\n", ss_converter_problem_at(ctx, i));
-        }
     } else {
         // Retrieve error details
         const char* err_msg = nullptr;
@@ -98,8 +93,6 @@ void on_conversion_complete(Context* ctx) {
     ss_converter_destroy(ctx);
 }
 ```
-
-A successful conversion can still carry problems: things in the project that convert but play back differently from how SpriteStudio shows them, such as a text part set as a mask. `ss_converter_get_result` fills them in, so read them after it. Each line starts with a short code in brackets, `[text-mask]`, that stays the same between releases.
 
 ## 3. Advanced Features
 

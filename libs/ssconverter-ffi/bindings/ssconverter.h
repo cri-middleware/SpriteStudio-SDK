@@ -217,28 +217,6 @@ CConverterError ss_converter_get_result(struct Context *context);
 void ss_converter_get_error(struct Context *context, const char **out_data, uintptr_t *out_len);
 
 /**
- * How many problems the conversion on this context noticed without stopping on
- * them: things that convert but play back differently from how SpriteStudio
- * shows them. Read each with `ss_converter_problem_at`.
- *
- * `ss_converter_get_result` fills them in when the conversion succeeds, so this
- * is 0 before that call, after a conversion that failed, and on a null context.
- */
-uintptr_t ss_converter_problem_count(struct Context *ctx);
-
-/**
- * One problem as a line of UTF-8, `[code] pack: part "name": message`, or null
- * when `index` is past `ss_converter_problem_count`. `code` is a short name that
- * stays the same between releases; show the line the way the host shows a
- * warning.
- *
- * **Borrowed from the context** — do not free it. It dies at the next
- * `ss_converter_convert` or `ss_converter_scan_dir` on this context, or the
- * context's own destruction.
- */
-const char *ss_converter_problem_at(struct Context *ctx, uintptr_t index);
-
-/**
  * Start scanning `dir` for `.sspj` files, **on a worker thread**.
  *
  * Returns immediately; poll `ss_converter_is_finished`. The three budgets

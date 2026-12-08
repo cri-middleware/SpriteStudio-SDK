@@ -44,7 +44,7 @@ pub struct Context {
     error: Option<String>,
     error_c: Option<CString>,
 
-    handler: Option<JoinHandle<Result<Vec<crate::Problem>, crate::ConverterError>>>,
+    handler: Option<JoinHandle<Result<(), crate::ConverterError>>>,
     should_stop: Arc<AtomicBool>,
     /// The outcome of the conversion that has already been joined. Kept so that
     /// `ss_converter_get_result` answers the same way every time it is asked:
@@ -54,9 +54,6 @@ pub struct Context {
 
     scan: Option<SspjScan>,
     scan_results_c: Vec<CString>,
-
-    /// The problems of the conversion that has been joined, one line each.
-    problems_c: Vec<CString>,
 }
 impl Default for Context {
     fn default() -> Self {
@@ -66,7 +63,7 @@ impl Default for Context {
 
 impl Context {
     pub fn new() -> Self {
-        Self { error: None, error_c: None, handler: None, should_stop: Arc::new(AtomicBool::new(false)), result: None, scan: None, scan_results_c: Vec::new(), problems_c: Vec::new() }
+        Self { error: None, error_c: None, handler: None, should_stop: Arc::new(AtomicBool::new(false)), result: None, scan: None, scan_results_c: Vec::new() }
     }
 }
 
@@ -191,7 +188,6 @@ pub unsafe extern "C" fn ss_converter_convert(ctx: *mut Context, sspj: *const c_
         context.error = None;
         context.error_c = None;
         context.result = None;
-        context.problems_c.clear();
         // A context does one job at a time. `scan` is what `is_running`,
         // `is_finished` and `abort` consult first, so a context that had scanned
         // earlier would keep answering about that finished scan — reporting the
@@ -317,10 +313,7 @@ pub unsafe extern "C" fn ss_converter_get_result(context: *mut Context) -> CConv
         if let Some(h) = context.handler.take() {
             match h.join() {
                 Ok(result) => match result {
-                    Ok(problems) => {
-                        context.problems_c = problems.iter().filter_map(|problem| CString::new(problem.to_string()).ok()).collect();
-                        CConverterError::Success
-                    }
+                    Ok(_) => CConverterError::Success,
                     Err(e) => {
                         let err_str = e.to_string();
                         context.error_c = CString::new(err_str.clone()).ok();
@@ -379,38 +372,6 @@ pub unsafe extern "C" fn ss_converter_get_error(context: *mut Context, out_data:
     }));
 }
 
-/// How many problems the conversion on this context noticed without stopping on
-/// them: things that convert but play back differently from how SpriteStudio
-/// shows them. Read each with `ss_converter_problem_at`.
-///
-/// `ss_converter_get_result` fills them in when the conversion succeeds, so this
-/// is 0 before that call, after a conversion that failed, and on a null context.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn ss_converter_problem_count(ctx: *mut Context) -> usize {
-    if ctx.is_null() {
-        return 0;
-    }
-    let context = unsafe { &mut *ctx };
-    context.problems_c.len()
-}
-
-/// One problem as a line of UTF-8, `[code] pack: part "name": message`, or null
-/// when `index` is past `ss_converter_problem_count`. `code` is a short name that
-/// stays the same between releases; show the line the way the host shows a
-/// warning.
-///
-/// **Borrowed from the context** — do not free it. It dies at the next
-/// `ss_converter_convert` or `ss_converter_scan_dir` on this context, or the
-/// context's own destruction.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn ss_converter_problem_at(ctx: *mut Context, index: usize) -> *const c_char {
-    if ctx.is_null() {
-        return std::ptr::null();
-    }
-    let context = unsafe { &mut *ctx };
-    context.problems_c.get(index).map(|s| s.as_ptr()).unwrap_or(std::ptr::null())
-}
-
 /// Start scanning `dir` for `.sspj` files, **on a worker thread**.
 ///
 /// Returns immediately; poll `ss_converter_is_finished`. The three budgets
@@ -433,7 +394,6 @@ pub unsafe extern "C" fn ss_converter_scan_dir(ctx: *mut Context, dir: *const c_
         let context = unsafe { &mut *ctx };
         let dir_path = if dir.is_null() { std::path::PathBuf::new() } else { std::path::PathBuf::from(unsafe { CStr::from_ptr(dir) }.to_string_lossy().into_owned()) };
         context.scan_results_c.clear();
-        context.problems_c.clear();
         context.scan = Some(SspjScan::start(dir_path, max_depth as usize, max_entries, max_millis));
     }));
 }
@@ -528,8 +488,6 @@ mod tests {
             assert!(!ss_converter_scan_budget_exceeded(null));
             assert_eq!(ss_converter_scan_result_count(null), 0);
             assert!(ss_converter_scan_result_at(null, 0).is_null());
-            assert_eq!(ss_converter_problem_count(null), 0);
-            assert!(ss_converter_problem_at(null, 0).is_null());
             // Void-returning entry points must simply not crash on NULL.
             ss_converter_abort(null);
             ss_converter_destroy(null);
@@ -622,47 +580,5 @@ mod tests {
             assert_ne!(ss_converter_get_result(ctx), CConverterError::ErrorNotYetStarted);
             ss_converter_destroy(ctx);
         }
-    }
-
-    fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
-        std::fs::create_dir_all(to).unwrap();
-        for entry in std::fs::read_dir(from).unwrap() {
-            let path = entry.unwrap().path();
-            let dest = to.join(path.file_name().unwrap());
-            if path.is_dir() { copy_dir(&path, &dest) } else { std::fs::copy(&path, &dest).map(|_| ()).unwrap() }
-        }
-    }
-
-    /// The problems of a successful conversion reach a C host through
-    /// `get_result`, and a new job clears them.
-    #[test]
-    fn a_conversion_hands_its_problems_over() {
-        let project = std::env::temp_dir().join(format!("ssconverter_ffi_problems_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&project);
-        copy_dir(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/allPartsV7"), &project);
-        let ssae = project.join("text.ssae");
-        let authored = std::fs::read_to_string(&ssae).unwrap();
-        std::fs::write(&ssae, authored.replacen("<textMask>0</textMask>", "<textMask>1</textMask>", 1)).unwrap();
-
-        unsafe {
-            let ctx = ss_converter_create();
-            let sspj = CString::new(project.join("allPartsV7.sspj").to_string_lossy().as_ref()).unwrap();
-            let out = CString::new(project.join("out").to_string_lossy().as_ref()).unwrap();
-            ss_converter_convert(ctx, sspj.as_ptr(), out.as_ptr(), false, None);
-            assert_eq!(ss_converter_problem_count(ctx), 0, "the problems arrive with the result, not before");
-            assert_eq!(ss_converter_get_result(ctx), CConverterError::Success);
-            assert_eq!(ss_converter_problem_count(ctx), 1);
-            let line = CStr::from_ptr(ss_converter_problem_at(ctx, 0)).to_str().unwrap();
-            assert!(line.starts_with("[text-mask] text: part \"text_2\": "), "{line}");
-            assert!(ss_converter_problem_at(ctx, 1).is_null());
-
-            ss_converter_scan_dir(ctx, std::ptr::null(), 1, 64, 2_000);
-            assert_eq!(ss_converter_problem_count(ctx), 0, "a new job keeps the last conversion's problems");
-            while ss_converter_is_running(ctx) {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            ss_converter_destroy(ctx);
-        }
-        let _ = std::fs::remove_dir_all(&project);
     }
 }

@@ -51,7 +51,6 @@ pub fn ssqb_schema_version() -> u32 {
 pub struct ConvertResult {
     output: js_sys::Map,
     assets: js_sys::Map,
-    problems: js_sys::Array,
 }
 
 #[wasm_bindgen]
@@ -68,14 +67,6 @@ impl ConvertResult {
     #[wasm_bindgen(getter)]
     pub fn assets(&self) -> js_sys::Map {
         self.assets.clone()
-    }
-
-    /// `string[]`: what the conversion noticed without stopping on it, one line
-    /// each, `[code] pack: part "name": message`. Things that convert but play
-    /// back differently from how SpriteStudio shows them; empty when there are none.
-    #[wasm_bindgen(getter)]
-    pub fn problems(&self) -> js_sys::Array {
-        self.problems.clone()
     }
 }
 
@@ -104,7 +95,7 @@ pub fn convert(files: &js_sys::Map, embedded: bool, debug: bool, split: bool, op
     let provider = MemoryAssetProvider::from_files(collected).map_err(js_error)?;
 
     let config = crate::ConvertConfig { embedded, debug, split, optimize };
-    let (sspj, output_map, _, problem_list) = crate::convert_sspj_to_ssab_data(&provider, &config, &|_: &str| {}).map_err(js_error)?;
+    let (sspj, output_map, _) = crate::convert_sspj_to_ssab_data(&provider, &config, &|_: &str| {}).map_err(js_error)?;
 
     let output = js_sys::Map::new();
     for (name, data) in &output_map {
@@ -119,12 +110,7 @@ pub fn convert(files: &js_sys::Map, embedded: bool, debug: bool, split: bool, op
         }
     }
 
-    let problems = js_sys::Array::new();
-    for problem in &problem_list {
-        problems.push(&JsValue::from(problem.to_string()));
-    }
-
-    Ok(ConvertResult { output, assets, problems })
+    Ok(ConvertResult { output, assets })
 }
 
 #[cfg(test)]
