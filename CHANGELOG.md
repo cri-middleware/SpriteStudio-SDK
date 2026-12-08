@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **The converter refuses the per-part Inheritance Settings**: a pack whose root's inheritance rates differ from the defaults, or with a part that does not follow its parent's settings, fails to convert with an error naming the parts. SpriteStudio 6 deprecated these settings and the players do not follow them, so such a pack used to convert and draw differently: a part set not to inherit opacity drew more transparent than in SpriteStudio. SpriteStudio's "Convert Deprecated Features To Ver.6 Compatible." bakes them into keys.
+- **The converter refuses a text part set as a mask**: a pack with one fails to convert with an error naming the parts. SpriteStudio uses such a part as a mask, but the players draw text themselves and have no glyphs to write the mask with, so the pack used to convert and then draw nothing for the part and mask nothing. Use a shape, 9-slice or Mask part as the mask instead.
 
 ### Fixed
 - **Converter version in a packaged crate**: `ssconverter::version_string()` reports the commit the crate was published from. Built from crates.io it reported `+unknown`, and vendored into another git repository, that repository's commit.
