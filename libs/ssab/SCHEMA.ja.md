@@ -119,7 +119,7 @@ ssae ではパーツタイプは単純な列挙型 (`SsPartType`) であり、�
 以下の ssae `SsPart` フィールドはエディタ専用のため、ssab には含まれません:
 
 - `array_index`, `show`, `locked`, `color_label` (エディタ UI の状態)
-- `inherit_type`, `inherit_rates` (`HIDE` は変換時に解決済み。ほかのレートは使わない)
+- `inherit_type`, `inherit_rates` (SpriteStudio 6 で非推奨になったパーツごとの継承設定。これを使うパック、つまりルートの継承率が既定と違うか、親の設定に従わないパーツがあるパックは、コンバーターが変換を拒否する。既定のままなら、どのパーツも親の不透明度を掛け、反転と非表示は継承しない。SpriteStudio の「非推奨機能をVer.6互換に変換する」でキーに焼き込める)
 - `bone_length`, `bone_position`, `bone_rotation` (ボーン編集データ)
 - `weight_position`, `weight_impact`, `mesh_weight_type`, `mesh_weight_strong` (メッシュウェイト編集データ)
 - `ik_depth`, `ik_rotation_arrow` (IK ソルバーパラメータ)

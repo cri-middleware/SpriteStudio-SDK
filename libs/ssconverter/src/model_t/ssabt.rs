@@ -25,6 +25,38 @@ fn validate_part_list(anime_pack: &sspj::ssae::SsAnimePack) -> Result<(), crate:
     Ok(())
 }
 
+/// SpriteStudio 6 deprecated the per-part Inheritance Settings, and the runtime
+/// does not follow them: it always multiplies a part's opacity by its parent's,
+/// so a part set not to inherit opacity draws more transparent than SpriteStudio
+/// shows it. A pack that turns them on is refused rather than converted into
+/// something that looks different, on the condition SpriteStudio itself warns
+/// about when it opens the project: a root whose rates differ from the defaults
+/// (opacity inherited, flips and hide not), or a part that does not follow its
+/// parent's settings. SpriteStudio's conversion of deprecated features bakes them
+/// into keys and resets them.
+fn validate_inheritance(anime_pack: &sspj::ssae::SsAnimePack) -> Result<(), crate::ConverterError> {
+    let uses_them = |part: &sspj::ssae::SsPart| {
+        if part.parent_index < 0 {
+            let rates = &part.inherit_rates;
+            !rates.alph || rates.flph || rates.flpv || rates.hide
+        } else {
+            part.inherit_type != sspj::sstypes::SsInheritType::Parent
+        }
+    };
+    let names = anime_pack.model.part_list.iter().filter(|part| uses_them(part)).map(|part| format!("\"{}\"", part.name)).collect::<Vec<_>>();
+    if names.is_empty() {
+        return Ok(());
+    }
+    let (noun, verb) = if names.len() == 1 { ("part", "uses") } else { ("parts", "use") };
+    Err(crate::ConverterError::ConversionFailed(format!(
+        "{}: {} {} {} the per-part Inheritance Settings, which SpriteStudio 6 deprecated and the players do not support. Open the project in SpriteStudio and run \"Convert Deprecated Features To Ver.6 Compatible.\" from the Project menu: it bakes them into keys.",
+        anime_pack.name,
+        noun,
+        names.join(", "),
+        verb
+    )))
+}
+
 pub fn convert_ss_anime_binary_t(anime_pack: &sspj::ssae::SsAnimePack, sspj: &sspj::sspj::SsProject, asset_provider: &dyn crate::asset_provider::AssetProvider, embedded: bool) -> Result<ssab::ssab::ss::format::SsAnimeBinaryT, crate::ConverterError> {
     let using_effect_file_names = anime_pack.model.part_list.iter().filter_map(|part| if part.part_type == sspj::sstypes::SsPartType::Effect { Some(part.ref_effect_name.to_string()) } else { None }).collect::<HashSet<String>>();
     let using_effect_file_list = using_effect_file_names.iter().filter_map(|using_effect_file_name| sspj.effect_file_list.iter().find(|effect_file| effect_file.name == *using_effect_file_name)).collect::<Vec<_>>();
@@ -86,6 +118,7 @@ pub fn convert_ss_anime_binary_t(anime_pack: &sspj::ssae::SsAnimePack, sspj: &ss
     anime_binary.name_hash = crate::utils::fnv1a_hash_str(&anime_pack.name);
     anime_binary.parts = model_t::animedata::convert_part_list(anime_pack);
     validate_part_list(anime_pack)?;
+    validate_inheritance(anime_pack)?;
     let parts_map: HashMap<String, &sspj::ssae::SsPart> = anime_pack.model.part_list.iter().map(|part| (part.name.to_string(), part)).collect();
     let cellmap_lookup = model_t::animedata::CellmapResolver::new(&anime_pack.cellmap_names);
     let (animations, keyframes) = model_t::animedata::convert_animation_data_list(anime_pack, &parts_map, &sound_list_id_to_name_hash, &cellmap_lookup)?;
@@ -208,5 +241,55 @@ mod tests {
         let mut pack = load_pack();
         pack.model.part_list[1].array_index = pack.model.part_list[0].array_index;
         validate_part_list(&pack).expect_err("a reused arrayIndex leaves another slot unwritten");
+    }
+
+    fn root_of(pack: &mut sspj::ssae::SsAnimePack) -> &mut sspj::ssae::SsPart {
+        pack.model.part_list.iter_mut().find(|part| part.parent_index < 0).expect("the fixture has a root")
+    }
+
+    #[test]
+    fn the_default_inheritance_settings_validate() {
+        validate_inheritance(&load_pack()).expect("the fixture keeps the default inheritance settings");
+    }
+
+    #[test]
+    fn a_root_that_stops_inheriting_opacity_is_an_error() {
+        let mut pack = load_pack();
+        let root = root_of(&mut pack);
+        root.inherit_rates.alph = false;
+        let name = root.name.clone();
+        let e = validate_inheritance(&pack).expect_err("the runtime always multiplies in the parent's opacity");
+        assert!(format!("{e}").contains(&format!("part \"{name}\" uses")), "{e}");
+    }
+
+    #[test]
+    fn a_root_that_passes_on_hide_is_an_error() {
+        let mut pack = load_pack();
+        root_of(&mut pack).inherit_rates.hide = true;
+        validate_inheritance(&pack).expect_err("hide inheritance is one of the deprecated settings");
+    }
+
+    #[test]
+    fn a_part_with_settings_of_its_own_is_an_error() {
+        let mut pack = load_pack();
+        let part = pack.model.part_list.iter_mut().find(|part| part.parent_index >= 0).expect("the fixture has a child");
+        part.inherit_type = sspj::sstypes::SsInheritType::Self_;
+        let name = part.name.clone();
+        let e = validate_inheritance(&pack).expect_err("a part that does not follow its parent uses the deprecated settings");
+        let message = format!("{e}");
+        assert!(message.contains(&format!("\"{name}\"")), "{message}");
+        assert!(message.contains("Convert Deprecated Features To Ver.6 Compatible."), "the error names the command that fixes it: {message}");
+    }
+
+    #[test]
+    fn every_part_that_uses_them_is_named() {
+        let mut pack = load_pack();
+        root_of(&mut pack).inherit_rates.flph = true;
+        let child = pack.model.part_list.iter_mut().find(|part| part.parent_index >= 0).expect("the fixture has a child");
+        child.inherit_type = sspj::sstypes::SsInheritType::Self_;
+        let child_name = child.name.clone();
+        let e = validate_inheritance(&pack).expect_err("both parts use the deprecated settings");
+        let message = format!("{e}");
+        assert!(message.contains("parts \"") && message.contains(&format!("\"{child_name}\" use ")), "{message}");
     }
 }
