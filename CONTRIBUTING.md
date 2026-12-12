@@ -44,7 +44,8 @@ If you have an idea, please open an issue to discuss it before starting work.
 3. Add tests for any new features or bug fixes.
 4. Ensure `scripts/check.sh` passes (see [Checks](#checks)).
 5. Update documentation if necessary (READMEs, Doc comments).
-6. Submit a Pull Request against `develop` with a clear description of the changes.
+6. Note what users will notice — a fix, a new feature, a change in behaviour, a dependency the release ships — under `## [Unreleased]` in `CHANGELOG.md`, adding the heading if there is none. A release gives that section its version and date.
+7. Submit a Pull Request against `develop` with a clear description of the changes.
 
 ## Development Environment
 
@@ -165,7 +166,8 @@ SDK を改善するアイデアがある場合は、開発を始める前に Iss
 3. 新しい機能やバグ修正には、対応するテストを追加してください。
 4. `scripts/check.sh` が通ることを確認してください（[チェック](#チェック)を参照）。
 5. 必要に応じてドキュメント (README やコメント) を更新してください。
-6. `develop` ブランチに向けて、変更内容を明確に記載したプルリクエストを送信してください。
+6. 利用者に見える変更（修正・機能の追加・挙動の変更・リリースに含まれる依存の更新）は、`CHANGELOG.md` の `## [Unreleased]` に書いてください。見出しが無ければ足してください。リリースのときに、その節に版と日付が付きます。
+7. `develop` ブランチに向けて、変更内容を明確に記載したプルリクエストを送信してください。
 
 ## 開発環境のセットアップ
 
