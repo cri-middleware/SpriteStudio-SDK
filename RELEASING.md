@@ -53,6 +53,12 @@ git grep -lF "\"${OLD:?}\"" -- ':!CHANGELOG.md' ':!Cargo.lock' ':!tests' | xargs
 cargo update --workspace
 ```
 
+Before dating it, read `## [Unreleased]` in `CHANGELOG.md` against what reached this branch since the last release, which the next block lists. Add an entry for a change users will notice that has none. An entry for a fix to a change made since the last release describes a problem no release had: fold it into that change's entry. Take out the entry for a change that was reverted.
+
+```bash
+git log --first-parent --format='%s%n%w(0,4,4)%b' "$(git describe --tags --abbrev=0)"..HEAD
+```
+
 Then date the version's heading in `CHANGELOG.md` as `## [X.Y.Z] - YYYY-MM-DD`, adding the heading if the version has none yet, look over the change, and commit it:
 
 ```bash
@@ -320,6 +326,12 @@ VERSION=<version>
 export OLD=$(scripts/release-version.sh) VERSION="${VERSION:?}"
 git grep -lF "\"${OLD:?}\"" -- ':!CHANGELOG.md' ':!Cargo.lock' ':!tests' | xargs perl -pi -e 's/"\Q$ENV{OLD}\E"/"$ENV{VERSION}"/g'
 cargo update --workspace
+```
+
+日付を入れる前に、`CHANGELOG.md` の `## [Unreleased]` を、前のリリースからこのブランチに入ったものと突き合わせます。次のブロックがそれを一覧にします。利用者に見える変更なのに項目が無ければ足します。前のリリースのあとに入れた変更をさらに直した修正は、どのリリースにも無かった問題の修正なので、その変更の項目に畳みます。revert した変更の項目は消します。
+
+```bash
+git log --first-parent --format='%s%n%w(0,4,4)%b' "$(git describe --tags --abbrev=0)"..HEAD
 ```
 
 続けて `CHANGELOG.md` のそのバージョンの見出しに日付を入れ、`## [X.Y.Z] - YYYY-MM-DD` とします。そのバージョンの見出しがまだ無ければ足します。変更を見直してからコミットします。
