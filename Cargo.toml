@@ -32,7 +32,7 @@ sspj = { version = "7.0.0-beta.1", path = "libs/sspj", default-features = false 
 ssconverter = { version = "7.0.0-beta.1", path = "libs/ssconverter", default-features = false }
 ssab = { version = "7.0.0-beta.1", path = "libs/ssab", default-features = false }
 ssruntime = { version = "7.0.0-beta.1", path = "libs/ssruntime" }
-flatbuffers = { version = "25.12.19", default-features = false }
+flatbuffers = { version = "26.12.11", default-features = false }
 wide = { version = "1.7.1", default-features = false }
 libm = "0.2.16"
 # `race::OnceBox` alone: a lock-free, no_std "build once on first use" for the
