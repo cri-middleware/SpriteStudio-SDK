@@ -96,5 +96,11 @@ A soft mask in SpriteStudio uses the mask's alpha gradient as it is, so the edge
 
 → [Mask §2-5](../40_parts/40_mask.md#2-5-cutout-threshold)
 
+## 13. Events of instance children are not notified
+
+A Player does not notify the user data, signal and audio keys placed in an instance part's child animation. SpriteStudio plays a child's audio too, so a sound heard in SpriteStudio is silent in the Player. Tell your Player's users to place the keys they need in the parent animation.
+
+→ [Events §5](../30_core/30_events.md#5-events-of-instance-children)
+
 ---
 [Back to contents](../README.md)

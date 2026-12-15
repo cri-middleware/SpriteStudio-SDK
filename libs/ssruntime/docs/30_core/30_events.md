@@ -127,5 +127,13 @@ The value of `ss_runtime_get_passed_event_index` is an index into the event tabl
 
 **This applies to track 0 as well.** A crossfade on track 0 hands the track to the incoming animation when it begins, so from then on an event table kept from `ss_runtime_setup_animation` is the wrong one: events come back as other events, or are dropped as out of range. Only a Player that neither crossfades nor mixes can keep one table.
 
+## 5. Events of instance children
+
+**Notify game code only of the events the top-level animation's Context reports.** The user data, signal and audio keys placed in an instance part's child animation (and in its grandchildren) are not notified.
+
+Do not read events from a child Context. The Context of an independently played child reports events, but that of a child that follows the parent's frame does not, so reading them would make delivery depend on the independent playback setting.
+
+When a notification or a sound has to go with the child's motion, the key is placed in the parent animation.
+
 ---
 [Back to contents](../README.md)
