@@ -25,7 +25,7 @@ const ss_effect_event_info ev = ss_runtime_get_active_effect_event(ctx, part_ind
 const ss_effect_step_result step = ss_effect_slot_step(
     slot, ev,
     parent_frame_no,       // the parent's playhead
-    delta_seconds,         // elapsed time (seconds)
+    slot_delta_seconds,    // elapsed time (seconds); 0 unless the parent is playing (Instance Parts §3-1)
     fps,                   // §2
     parent_looped,         // the parent's ss_runtime_just_looped
     /*y_flip*/ true,       // §2

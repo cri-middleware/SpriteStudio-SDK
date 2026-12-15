@@ -25,7 +25,7 @@ const ss_effect_event_info ev = ss_runtime_get_active_effect_event(ctx, part_ind
 const ss_effect_step_result step = ss_effect_slot_step(
     slot, ev,
     parent_frame_no,       // 親の再生ヘッド
-    delta_seconds,         // 経過時間（秒）
+    slot_delta_seconds,    // 経過時間（秒）。親が再生していなければ 0（インスタンスパーツ §3-1）
     fps,                   // §2
     parent_looped,         // 親の ss_runtime_just_looped
     /*y_flip*/ true,       // §2

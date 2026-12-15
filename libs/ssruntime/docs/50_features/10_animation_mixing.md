@@ -78,7 +78,7 @@ A Player may skip a tick, calling neither `ss_runtime_update` nor `ss_runtime_ge
 - The clock runs unheld (`ss_runtime_is_clock_playing` is `true` and `ss_runtime_is_clock_pausing` is `false`) and the stack is in motion (`ss_runtime_is_stack_in_motion` is `true`)
 - A rebuild has been requested ([Part Overrides §5-1](./20_part_overrides.md#5-1-caching-by-frame-number-blocks-overrides))
 
-While the clock is held (paused), a tick may be skipped unless a rebuild has been requested. A character with an independent instance or effect child ([Instance Parts §3](../40_parts/50_instance.md#3-independent-playback)), however, must keep ticking while paused.
+While the clock is held (paused), a tick may be skipped unless a rebuild has been requested. The same goes for a character with an independent instance or effect child: the child advances only while the parent is playing ([Instance Parts §3-1](../40_parts/50_instance.md#3-1-advance-only-while-the-parent-is-playing)).
 
 Decide whether to run the tick **before** `ss_runtime_update`. The update a fade ends on clears the fade, so reading `ss_runtime_is_stack_in_motion` after the update leaves the last frame of the fade unbuilt. Read these every time instead of keeping your own copy of the tracks and sources you laid: the runtime releases some on its own, when a crossfade completes.
 
