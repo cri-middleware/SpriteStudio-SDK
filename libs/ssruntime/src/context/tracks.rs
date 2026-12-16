@@ -492,13 +492,14 @@ impl<'a> Context<'a> {
         source.controller.setup(metadata.start_frame, metadata.end_frame, metadata.fps);
         // A laid source plays from the moment it is attached; the character's
         // clock decides whether it actually moves.
-        source.controller.play();
+        let c = &mut source.controller;
         if self.instance.tracks[track as usize].sync == TrackSync::Start
             && let Some(phase) = self.primary_phase()
         {
-            let c = &mut source.controller;
             let frame = c.get_start_frame() as f32 + phase * (c.get_end_frame() - c.get_start_frame() + 1) as f32;
-            c.set_frame_no(frame);
+            c.play_with_start_frame(c.clamp_to_section(frame));
+        } else {
+            c.play();
         }
         source.animation_idx = animation_idx as i32;
         source.weight = weight;

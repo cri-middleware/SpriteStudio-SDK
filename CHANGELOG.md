@@ -18,8 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Independent playback in the Player Porting Guide**: an independently played instance or effect advances only while its parent is playing. The guide told a Player to keep it running while the parent is paused; a Player now passes its slots an elapsed time of 0 while the parent is paused, stopped or finished. The runtime does not change.
 - **Events of instance children in the Player Porting Guide**: the guide states that a Player notifies only the events of the top-level animation, not the user data, signal and audio keys of an instance part's child animation.
 - **Sequence types in the Player Porting Guide**: the guide says what each `type` of a sequence does after the last item has played. `Last` repeats the last item, `Keep` holds its last frame, and `Top` repeats the whole sequence.
+- **The start frame's events wait until playback moves**: an animation paused or stopped right after `ss_runtime_play` or `ss_runtime_play_with_start_frame` no longer reports the events of its start frame while it stands there. `ss_runtime_resume` reports them once, on the first update after it; after `ss_runtime_stop` they are not reported, and the next play reports its own. An animation can now be shown on its first frame, or any other, and kept waiting without a sound or a signal. An animation laid on a track while the character is paused or stopped waits the same way. A game that relied on the events arriving while paused receives them on resume. Seeks report as before, paused and stopped included.
+- **Moving the playhead while stopped in the Player Porting Guide**: the guide says a Player draws the destination frame whichever call moves the playhead, paused, stopped and finished included, with the children that follow the parent's frame.
 
 ### Fixed
+- **An `OverwriteOnNextKeyframe` override set on the start frame**: a color or cell override set after `play` on a start frame that has a key is kept when a frame is built before the first update. It was handed back to the animation at once.
 - **Converter version in a packaged crate**: `ssconverter::version_string()` reports the commit the crate was published from. Built from crates.io it reported `+unknown`, and vendored into another git repository, that repository's commit.
 
 ## [7.0.0-beta.1] - 2026-11-18

@@ -1242,6 +1242,9 @@ pub unsafe extern "C" fn ss_runtime_update(context: *mut c_void, delta: f32) -> 
 
 /// Start track 0 from the start of its range (the end when playing backward), with its
 /// loop count re-armed, and start the clock the other tracks and fades run on.
+///
+/// The first `ss_runtime_update` the clock runs in reports the start frame's events. One
+/// made while `ss_runtime_pause` or `ss_runtime_stop` holds the start does not.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ss_runtime_play(context: *mut c_void) {
     if let Some(ffi_context) = unsafe { get_context(context) } {

@@ -77,7 +77,9 @@ pub struct ColorOverride {
     /// `OverwriteOnNextKeyframe` only: the update the override was first
     /// evaluated in (the context's `Context::update` count), or `None` before
     /// that. Every evaluation in that update skips `set_frame`, so a frame
-    /// evaluated again gives the same answer. See
+    /// evaluated again gives the same answer. An evaluation made while the
+    /// start frame is still to be reported is not recorded: the update that
+    /// reports it would hand over an override set on that frame. See
     /// [`PriorityMode::OverwriteOnNextKeyframe`] / [`passed_reaches_key`].
     pub first_eval_update: Option<u64>,
 }
@@ -182,6 +184,7 @@ pub fn apply_part_overrides(
     override_hide_workspace: &mut Vec<bool>,
     passed_frames: &[i32],
     update: u64,
+    start_pending: bool,
 ) {
     let n = parts_vec.len();
 
@@ -244,7 +247,7 @@ pub fn apply_part_overrides(
             if let Some(o) = part_overrides.get_mut(i).and_then(|o| o.as_mut()) {
                 if handed_over {
                     o.color = None;
-                } else if let Some(c) = o.color.as_mut() {
+                } else if !start_pending && let Some(c) = o.color.as_mut() {
                     c.first_eval_update.get_or_insert(update);
                 }
             }
@@ -294,7 +297,7 @@ pub fn apply_part_overrides(
             if let Some(o) = part_overrides.get_mut(i).and_then(|o| o.as_mut()) {
                 if handed_over {
                     o.cell = None;
-                } else if let Some(c) = o.cell.as_mut() {
+                } else if !start_pending && let Some(c) = o.cell.as_mut() {
                     c.first_eval_update.get_or_insert(update);
                 }
             }
@@ -381,7 +384,7 @@ mod tests {
         let keyframes = crate::eval::keyframes::empty_keyframes();
         let keys = KeyColumns::new(flatbuffers::root::<ssab::ssab::ss::format::Keyframes>(&keyframes).unwrap(), None);
         // Update 1: the helpers' OverwriteOnNextKeyframe overrides were first evaluated in update 0.
-        apply_part_overrides(ovr, cached, &keys, parts, &mut color_vec, &mut cell_vec, &mut cell_meta, &mut tex_hashes, &mut uv_meta, &mut ws, passed_frames, 1);
+        apply_part_overrides(ovr, cached, &keys, parts, &mut color_vec, &mut cell_vec, &mut cell_meta, &mut tex_hashes, &mut uv_meta, &mut ws, passed_frames, 1, false);
         (color_vec, cell_vec, cell_meta, tex_hashes, uv_meta)
     }
 
