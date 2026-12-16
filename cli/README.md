@@ -10,17 +10,17 @@ This CLI wraps [libssconverter](https://github.com/cri-middleware/SpriteStudio-S
 
 ## Prebuilt binaries (recommended)
 
-Download a release for **Windows**, **macOS**, or **Linux** from the [GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) page. No build environment required.
+Download the zip for your platform. No build environment required.
 
-Each release carries one zip per platform under a fixed name, so the latest is always at the same URL:
+Each release carries one zip per platform under a fixed name, so these links always give the latest. Every version is on [GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases).
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple silicon and Intel) | `ssconverter-cli-macos.zip` |
-| Windows x64 | `ssconverter-cli-windows.zip` |
-| Windows ARM64 | `ssconverter-cli-windows-arm64.zip` |
-| Linux x64 | `ssconverter-cli-linux.zip` |
-| Linux ARM64 | `ssconverter-cli-linux-aarch64.zip` |
+| macOS (Apple silicon and Intel) | [`ssconverter-cli-macos.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-macos.zip) |
+| Windows x64 | [`ssconverter-cli-windows.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-windows.zip) |
+| Windows ARM64 | [`ssconverter-cli-windows-arm64.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-windows-arm64.zip) |
+| Linux x64 | [`ssconverter-cli-linux.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-linux.zip) |
+| Linux ARM64 | [`ssconverter-cli-linux-aarch64.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-linux-aarch64.zip) |
 
 ```bash
 $ curl -fsSLO https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-macos.zip

@@ -10,17 +10,17 @@
 
 ## ビルド済みバイナリ（推奨）
 
-[GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) ページから **Windows**、**macOS**、**Linux** 向けのリリースをダウンロードしてください。ビルド環境は不要です。
+お使いのプラットフォームの zip をダウンロードしてください。ビルド環境は不要です。
 
-各リリースにはプラットフォームごとの zip が固定の名前で入っているため、最新版は常に同じ URL で取得できます。
+各リリースにはプラットフォームごとの zip が固定の名前で入っているため、次のリンクは常に最新版を指します。すべての版は [GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) にあります。
 
 | プラットフォーム | アーカイブ |
 |---|---|
-| macOS（Apple silicon・Intel） | `ssconverter-cli-macos.zip` |
-| Windows x64 | `ssconverter-cli-windows.zip` |
-| Windows ARM64 | `ssconverter-cli-windows-arm64.zip` |
-| Linux x64 | `ssconverter-cli-linux.zip` |
-| Linux ARM64 | `ssconverter-cli-linux-aarch64.zip` |
+| macOS（Apple silicon・Intel） | [`ssconverter-cli-macos.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-macos.zip) |
+| Windows x64 | [`ssconverter-cli-windows.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-windows.zip) |
+| Windows ARM64 | [`ssconverter-cli-windows-arm64.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-windows-arm64.zip) |
+| Linux x64 | [`ssconverter-cli-linux.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-linux.zip) |
+| Linux ARM64 | [`ssconverter-cli-linux-aarch64.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-linux-aarch64.zip) |
 
 ```bash
 $ curl -fsSLO https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-macos.zip
