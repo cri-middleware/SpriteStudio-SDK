@@ -161,6 +161,9 @@ pub struct PlaybackController {
 
     passed_frames: Vec<i32>,
     needs_evaluation: bool,
+    /// `needs_evaluation` is owed to a start rather than a seek, so it waits for
+    /// the character's clock to run. See [`Self::hold_start`].
+    start_pending: bool,
 }
 
 impl PlaybackController {
@@ -305,6 +308,7 @@ impl PlaybackController {
 
             passed_frames: Vec::new(),
             needs_evaluation: false,
+            start_pending: false,
         }
     }
 
@@ -337,6 +341,7 @@ impl PlaybackController {
         self.just_looped = false;
         self.passed_frames.clear();
         self.needs_evaluation = false;
+        self.start_pending = false;
     }
 
     /// Binds a new animation to this source.
@@ -387,6 +392,7 @@ impl PlaybackController {
         self.recompute_update_interval();
         self.passed_frames.clear();
         self.needs_evaluation = false;
+        self.start_pending = false;
     }
 
     pub fn set_skip_frames(&mut self, skip: bool) {
@@ -495,7 +501,25 @@ impl PlaybackController {
 
         self.current_frame = if self.playback_direction == PlaybackDirection::Forward { self.start_frame as f32 } else { self.end_frame as f32 };
         self.needs_evaluation = true;
+        self.start_pending = false;
         true
+    }
+
+    /// Stands in for [`Self::update`] while the character's clock is stopped or
+    /// held: a start not reported yet stays owed, and this update reports
+    /// nothing. `false` when no start is owed, so the caller runs the update,
+    /// which is what reports a seek.
+    pub(crate) fn hold_start(&mut self) -> bool {
+        if self.start_pending {
+            self.passed_frames.clear();
+            self.just_looped = false;
+        }
+        self.start_pending
+    }
+
+    /// Whether the start frame is still to be reported.
+    pub(crate) fn is_start_pending(&self) -> bool {
+        self.start_pending
     }
 
     pub fn update(&mut self, delta: f32) -> f32 {
@@ -505,6 +529,7 @@ impl PlaybackController {
         if self.needs_evaluation {
             self.passed_frames.push(floorf(self.current_frame) as i32);
             self.needs_evaluation = false;
+            self.start_pending = false;
         }
 
         let to_next_frame = self.is_playing && !self.is_pausing;
@@ -668,6 +693,7 @@ impl PlaybackController {
         }
         self.current_frame = current_frame;
         self.needs_evaluation = true;
+        self.start_pending = true;
     }
 
     /// Holds playback where it stands. Idempotent: pausing an already-paused
@@ -704,9 +730,10 @@ impl PlaybackController {
     pub fn set_frame_no(&mut self, frame: f32) {
         self.current_frame = self.clamp_to_section(frame);
         self.needs_evaluation = true;
+        self.start_pending = false;
     }
 
-    fn clamp_to_section(&self, frame: f32) -> f32 {
+    pub(crate) fn clamp_to_section(&self, frame: f32) -> f32 {
         let low = self.start_frame as f32;
         let high = self.end_frame as f32;
         if frame < low {
@@ -732,6 +759,7 @@ impl PlaybackController {
         let (frame, _finished) = resolve_frame(diff, self.start_frame, self.end_frame, self.loops, self.playback_style, self.playback_direction);
         self.current_frame = frame;
         self.needs_evaluation = true;
+        self.start_pending = false;
     }
 
     /**
