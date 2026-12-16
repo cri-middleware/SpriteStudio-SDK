@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The converter refuses a text part set as a mask**: a pack with one fails to convert with an error naming the parts. SpriteStudio uses such a part as a mask, but the players draw text themselves and have no glyphs to write the mask with, so the pack used to convert and then draw nothing for the part and mask nothing. Use a shape, 9-slice or Mask part as the mask instead.
 - **Independent playback in the Player Porting Guide**: an independently played instance or effect advances only while its parent is playing. The guide told a Player to keep it running while the parent is paused; a Player now passes its slots an elapsed time of 0 while the parent is paused, stopped or finished. The runtime does not change.
 - **Events of instance children in the Player Porting Guide**: the guide states that a Player notifies only the events of the top-level animation, not the user data, signal and audio keys of an instance part's child animation.
+- **Sequence types in the Player Porting Guide**: the guide says what each `type` of a sequence does after the last item has played. `Last` repeats the last item, `Keep` holds its last frame, and `Top` repeats the whole sequence.
 
 ### Fixed
 - **Converter version in a packaged crate**: `ssconverter::version_string()` reports the commit the crate was published from. Built from crates.io it reported `+unknown`, and vendored into another git repository, that repository's commit.
