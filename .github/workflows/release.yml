@@ -284,7 +284,7 @@ jobs:
 
       - name: Install wasm-pack
         if: matrix.platform == 'web'
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: wasm-pack
 
@@ -366,7 +366,7 @@ jobs:
       # prepare-docs.sh separate. Generating the notices is not a toolchain
       # concern and lives in the script below.
       - name: Install cargo-about
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-about
 
@@ -439,7 +439,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.release.outputs.draft == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
             release-dist/*.zip
