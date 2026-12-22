@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Effect seeds in the Player Porting Guide**: the guide says which seed a Player passes to `ss_effect_slot_create`, the XOR of the part index and the effect name hash, so that every Player draws the same particles from a pack. It gave the formula as an example. The runtime does not change.
 
 ### Fixed
+- **An effect that changes only in independent playback**: when track 0 crossfades or switches to an animation that keys the same effect part on the same frame, and the two keys differ in independent playback, the effect carries on from where it is, as an instance child does. It used to start over.
 - **An `OverwriteOnNextKeyframe` override set on the start frame**: a color or cell override set after `play` on a start frame that has a key is kept when a frame is built before the first update. It was handed back to the animation at once.
 - **Converter version in a packaged crate**: `ssconverter::version_string()` reports the commit the crate was published from. Built from crates.io it reported `+unknown`, and vendored into another git repository, that repository's commit.
 

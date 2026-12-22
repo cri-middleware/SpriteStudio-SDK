@@ -70,3 +70,34 @@ fn an_undrawn_effect_step_keeps_the_slot_in_step_with_a_drawn_one() {
     assert!(independent, "fixture sanity: anime_1 plays an effect independently");
     assert!(compared > 0, "fixture sanity: effects draw after the hidden stretch");
 }
+
+/// A crossfade can swap a key for one on the same frame that differs only in
+/// `independent`. The effect carries on from where it is, as an instance child
+/// does: turned independent while the parent plays on, it draws what it would
+/// have drawn still synced.
+#[test]
+fn an_effect_that_turns_independent_carries_on_from_where_it_is() {
+    prepare();
+    let input_buf = std::fs::read(fixture("overall/Effect.ssab")).expect("read pack");
+    let ssab_data = SsabData::load_copy(&input_buf).expect("Failed to load SsabData");
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.expect("Failed to load resource");
+    let binary = unsafe { ssab::ssab::ss::format::root_as_ss_anime_binary_unchecked(ssab_data.as_slice()) };
+    let hash = binary.parts().iter().find_map(|p| p.part_type_as_part_type_effect().map(|e| e.ref_effect_name_hash())).expect("fixture sanity: Effect has an effect part");
+
+    const FPS: f32 = 60.0;
+    let step = |slot: &mut EffectSlot<'_>, independent, frame: i32| {
+        let ev = crate::types::ss_effect_event_info { event_frame: 0, start_time: 0, speed: 1.0, independent, is_synthetic_default: false };
+        let r = slot.step(ev, frame as f32, 1.0 / FPS, FPS, false, false, 2, true);
+        if r.visible { unsafe { std::slice::from_raw_parts(r.draw_plan_buf, r.draw_plan_len) }.to_vec() } else { Vec::new() }
+    };
+    let mut synced = EffectSlot::new(&resource, hash, 1).expect("effect slot");
+    let mut turned = EffectSlot::new(&resource, hash, 1).expect("effect slot");
+    let mut plans = Vec::new();
+    for frame in 0..20 {
+        let expected = step(&mut synced, false, frame);
+        assert_eq!(step(&mut turned, frame >= 10, frame), expected, "frame {frame}");
+        plans.push(expected);
+    }
+    assert!(turned.is_independent());
+    assert!(!plans[10].is_empty() && plans[10] != plans[0], "fixture sanity: a restart at frame 10 would show");
+}
