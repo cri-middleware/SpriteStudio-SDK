@@ -12,11 +12,14 @@
 
 ```cpp
 // 用意: エフェクトパーツごとに
-void* slot = ss_effect_slot_create(resource, effect_part->ref_effect_name_hash(), seed);
+const uint32_t name_hash = effect_part->ref_effect_name_hash();
+void* slot = ss_effect_slot_create(resource, name_hash, part_index ^ name_hash);
 if (slot == nullptr) { /* 参照先のエフェクトがこの ssab に無い */ }
 ```
 
-`seed` はパーティクルの乱数の種です。パーツごとに違う値（パーツのインデックスとエフェクト名のハッシュの XOR など）にしてください。スロットはリソースへの参照を持つので、スロットより先に `ss_resource_destroy` を呼んでもかまいません。
+3 番目の引数はパーティクルの乱数の種です。**パーツのインデックスとエフェクト名のハッシュの XOR を渡してください。** 別の値を渡すと、同じ ssab でもその Player だけパーティクルの出方が変わります。エフェクトが乱数の種を固定しているときは、渡した値は使われず、その種が使われます。
+
+スロットはリソースへの参照を持つので、スロットより先に `ss_resource_destroy` を呼んでもかまいません。
 
 ```cpp
 // 毎フレーム、親の update の後に、すべてのエフェクトパーツについて
