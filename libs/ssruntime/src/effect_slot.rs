@@ -133,15 +133,17 @@ pub struct EffectSlot<'a> {
     // Cached at create time — never changes for a given effect resource.
     lifetime: i32,
     is_infinite: bool,
-    // Transition detection: any change in (event_frame, is_synthetic, independent)
-    // triggers reset/set_loop and re-seeds `accumulated_time`.
+    // Transition detection: any change in (event_frame, is_synthetic) triggers
+    // reset/set_loop and re-seeds `accumulated_time`. `independent` is not part of
+    // a key's identity, as in InstanceSlot: it only picks the clock.
     last_event_frame: i32,
     last_is_synthetic: bool,
     last_independent: bool,
     // Speed of the last real EventEffect — reused while the implicit frame-0
     // key is being ignored (independent playback across a parent loop).
     last_speed: f32,
-    // Independent-mode time accumulator (frame units, includes start_time bias).
+    // The effect's time (frame units, includes start_time bias). A synced effect
+    // keeps it too, so one that turns independent carries on from where it is.
     accumulated_time: f32,
 }
 
@@ -293,7 +295,7 @@ impl<'a> EffectSlot<'a> {
         let independent = if ignore_implicit { true } else { ev.independent };
         let is_synthetic = ev.is_synthetic_default;
 
-        let transitioned = !ignore_implicit && (self.last_event_frame != event_frame || self.last_is_synthetic != is_synthetic || self.last_independent != independent);
+        let transitioned = !ignore_implicit && (self.last_event_frame != event_frame || self.last_is_synthetic != is_synthetic);
 
         if transitioned {
             self.ctx.reset();
@@ -305,26 +307,26 @@ impl<'a> EffectSlot<'a> {
             self.ctx.set_loop(self.is_infinite);
             self.last_event_frame = event_frame;
             self.last_is_synthetic = is_synthetic;
-            self.last_independent = independent;
             self.last_speed = speed;
             self.accumulated_time = start_time as f32;
         }
+        self.last_independent = independent;
 
-        let relative_frame: f32 = if independent {
+        if independent {
             // Skip the first tick after transition — `play()` snaps to start_time
             // and stepping on the same tick would visibly overshoot frame 1.
             if !transitioned && delta_seconds > 0.0 {
                 let delta_frames = delta_seconds * fps;
                 self.accumulated_time += delta_frames * speed;
             }
-            self.accumulated_time
         } else {
             let elapsed = parent_frame - event_frame as f32;
             if elapsed < 0.0 {
                 return crate::types::ss_effect_step_result::not_visible();
             }
-            elapsed * speed + start_time as f32
-        };
+            self.accumulated_time = elapsed * speed + start_time as f32;
+        }
+        let relative_frame = self.accumulated_time;
 
         if relative_frame < 0.0 {
             return crate::types::ss_effect_step_result::not_visible();
