@@ -57,7 +57,7 @@ Rust で書かれた `no_std` のエンジンから使う場合、アロケー�
 
 ```toml
 [dependencies]
-ssruntime = "7.0.0-beta.1"
+ssruntime = "7.0.0"
 ```
 
 > [!NOTE]

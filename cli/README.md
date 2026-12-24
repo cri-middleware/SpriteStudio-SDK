@@ -126,7 +126,7 @@ Converting `Ringo.sspj` with `-o out` prints this, with the name lists shortened
 ```json
 {
   "ok": true,
-  "converter": "7.0.0-beta.1+74d9805",
+  "converter": "7.0.0+74d9805",
   "ssab_schema": 1,
   "ssqb_schema": 1,
   "projects": [
