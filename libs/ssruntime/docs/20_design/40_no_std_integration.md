@@ -57,7 +57,7 @@ When you use it from a `no_std` engine written in Rust, the final executable usu
 
 ```toml
 [dependencies]
-ssruntime = "7.0.0-beta.1"
+ssruntime = "7.0.0"
 ```
 
 > [!NOTE]

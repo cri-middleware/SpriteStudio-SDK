@@ -24,7 +24,7 @@
 Rust から依存する場合は、そのまま追加します。デフォルトで有効になる機能はありません：
 
 ```toml
-ssruntime = "7.0.0-beta.1"
+ssruntime = "7.0.0"
 ```
 
 バイナリ成果物は、このクレートを `staticlib` / `cdylib` として出力する隣のクレート `ssruntime-ffi` からビルドします。ターゲットごとの機能セットと、それをビルドするコマンドは [no_std 環境への統合 §1](./docs/20_design/40_no_std_integration.ja.md#1-ビルド構成) にあります。

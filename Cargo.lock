@@ -700,14 +700,14 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "ssab"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "flatbuffers",
 ]
 
 [[package]]
 name = "ssconverter"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "flatbuffers",
  "js-sys",
@@ -722,7 +722,7 @@ dependencies = [
 
 [[package]]
 name = "ssconverter-cli"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "ssconverter-ffi"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "cbindgen",
  "csbindgen",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "sspj"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "quick-xml",
  "rayon",
@@ -750,7 +750,7 @@ dependencies = [
 
 [[package]]
 name = "ssruntime"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "dlmalloc",
  "flatbuffers",
@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "ssruntime-ffi"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "cbindgen",
  "csbindgen",

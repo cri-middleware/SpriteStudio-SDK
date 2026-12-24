@@ -19,7 +19,7 @@ SpriteStudio のプロジェクトファイル (`.sspj`) を、ランタイム�
 
 ```toml
 [dependencies]
-ssconverter = "7.0.0-beta.1"
+ssconverter = "7.0.0"
 ```
 
 # FFI (C/C++)

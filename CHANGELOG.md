@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [7.0.0] - 2026-12-24
 
 ### Added
 - **`ssconverter-cli --json`**: prints one JSON object on stdout in place of the progress log. For each project it lists the binaries written, with the animation or sequence names each holds, and the assets they load, or the error that stopped it; it also lists the paths given that do not exist. A script or a coding assistant reads it instead of parsing the log. The exit status does not change.
@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An effect that changes only in independent playback**: when track 0 crossfades or switches to an animation that keys the same effect part on the same frame, and the two keys differ in independent playback, the effect carries on from where it is, as an instance child does. It used to start over.
 - **An `OverwriteOnNextKeyframe` override set on the start frame**: a color or cell override set after `play` on a start frame that has a key is kept when a frame is built before the first update. It was handed back to the animation at once.
 - **Converter version in a packaged crate**: `ssconverter::version_string()` reports the commit the crate was published from. Built from crates.io it reported `+unknown`, and vendored into another git repository, that repository's commit.
+- **Building for Emscripten on Apple Silicon**: `scripts/release-emscripten.sh` runs there. It stopped with an error that `target-cpu=mvp` lacks neon.
 
 ## [7.0.0-beta.1] - 2026-11-18
 
