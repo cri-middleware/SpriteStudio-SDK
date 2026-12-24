@@ -136,6 +136,8 @@ stateDiagram-v2
 
 `ss_runtime_next_frame` / `ss_runtime_prev_frame` は、再生方向にかかわらず 1 フレーム先 / 前へシークします。区間の端では動きません。
 
+**再生ヘッドを動かしたら、一時停止・停止・終了している間でも、移動先のフレームを描いてください。** 親だけでなく、親のフレームに合わせるインスタンスとエフェクトの子も移動先に合わせます。`ss_runtime_set_track_frame`・`ss_runtime_set_source_frame`・`ss_runtime_set_animation_section` で動かしたときも同じです。止まっている間の tick を省く Player は、動かした後に tick を 1 回走らせてください。このとき時間は進まないので、すべてのスロットの `step` に渡す経過時間は 0 です（[インスタンスパーツ §3-1](../40_parts/50_instance.ja.md#3-1-親が再生している間だけ進める)）。
+
 ## 5. 速度・フレームレート・再生方向
 
 ### 5-1. 速度

@@ -20,7 +20,7 @@ Audio part keys do not play sound inside the Brain; they are reported as `audios
 
 The Player plays a sound **only when playback passes its key** on the timeline. Unlike the SpriteStudio editor, it does not align the sound's playback position on a seek.
 
-However, a seek, whether playing or stopped, makes the next `update` the Player runs report the events (audio included) of the destination frame ([Events §3](../30_core/30_events.md#3-which-frames-are-reported)). If you do not want seeks (scrubs) to play sound, have the Player not play the audio events reported by the first `update` after the seek. The audio on the start frame right after `play` is played.
+However, a seek, whether playing or stopped, makes the next `update` the Player runs report the events (audio included) of the destination frame ([Events §3](../30_core/30_events.md#3-which-frames-are-reported)). If you do not want seeks (scrubs) to play sound, have the Player not play the audio events reported by the first `update` after the seek. The audio on the start frame of a `play` is played.
 
 The other operations that move the playhead report their destination the same way, `ss_runtime_set_animation_section` included. Whether those play sound is up to the Player: a section that keeps playing may want the sound on its first frame, while a section set to hold a pose does not.
 

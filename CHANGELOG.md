@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0.0] - 2026-12-24
+
+### Added
+- **`ssconverter-cli --json`**: prints one JSON object on stdout in place of the progress log. For each project it lists the binaries written, with the animation or sequence names each holds, and the assets they load, or the error that stopped it; it also lists the paths given that do not exist. A script or a coding assistant reads it instead of parsing the log. The exit status does not change.
+- **What a conversion wrote, in Rust**: `convert_sspj_to_ssab_files` and `convert_sspj_to_ssab_files_cancellable` return `ConvertedFiles` (the output directory, each binary with its kind and names, and the assets) where they returned `()`. A caller that only applies `?` is unaffected. The C ABI and the wasm bindings do not change.
+
+### Changed
+- **FlatBuffers 26.12.11**: `ssab`, `ssruntime` and `ssconverter` depend on the `flatbuffers` crate 26.12.11, up from 25.12.19. A crate that uses `flatbuffers` alongside them, as the `ssab` converter example does, moves to 26.12.11 with them. The `.ssab` and `.ssqb` the converter writes and the frame data the runtime builds do not change.
+- **The converter refuses the per-part Inheritance Settings**: a pack whose root's inheritance rates differ from the defaults, or with a part that does not follow its parent's settings, fails to convert with an error naming the parts. SpriteStudio 6 deprecated these settings and the players do not follow them, so such a pack used to convert and draw differently: a part set not to inherit opacity drew more transparent than in SpriteStudio. SpriteStudio's "Convert Deprecated Features To Ver.6 Compatible." bakes them into keys.
+- **The converter refuses a text part set as a mask**: a pack with one fails to convert with an error naming the parts. SpriteStudio uses such a part as a mask, but the players draw text themselves and have no glyphs to write the mask with, so the pack used to convert and then draw nothing for the part and mask nothing. Use a shape, 9-slice or Mask part as the mask instead.
+- **Independent playback in the Player Porting Guide**: an independently played instance or effect advances only while its parent is playing. The guide told a Player to keep it running while the parent is paused; a Player now passes its slots an elapsed time of 0 while the parent is paused, stopped or finished. The runtime does not change.
+- **Events of instance children in the Player Porting Guide**: the guide states that a Player notifies only the events of the top-level animation, not the user data, signal and audio keys of an instance part's child animation.
+- **Sequence types in the Player Porting Guide**: the guide says what each `type` of a sequence does after the last item has played. `Last` repeats the last item, `Keep` holds its last frame, and `Top` repeats the whole sequence.
+- **The start frame's events wait until playback moves**: an animation paused or stopped right after `ss_runtime_play` or `ss_runtime_play_with_start_frame` no longer reports the events of its start frame while it stands there. `ss_runtime_resume` reports them once, on the first update after it; after `ss_runtime_stop` they are not reported, and the next play reports its own. An animation can now be shown on its first frame, or any other, and kept waiting without a sound or a signal. An animation laid on a track while the character is paused or stopped waits the same way. A game that relied on the events arriving while paused receives them on resume. Seeks report as before, paused and stopped included.
+- **Moving the playhead while stopped in the Player Porting Guide**: the guide says a Player draws the destination frame whichever call moves the playhead, paused, stopped and finished included, with the children that follow the parent's frame.
+- **Effect seeds in the Player Porting Guide**: the guide says which seed a Player passes to `ss_effect_slot_create`, the XOR of the part index and the effect name hash, so that every Player draws the same particles from a pack. It gave the formula as an example. The runtime does not change.
+
+### Fixed
+- **An effect that changes only in independent playback**: when track 0 crossfades or switches to an animation that keys the same effect part on the same frame, and the two keys differ in independent playback, the effect carries on from where it is, as an instance child does. It used to start over.
+- **An `OverwriteOnNextKeyframe` override set on the start frame**: a color or cell override set after `play` on a start frame that has a key is kept when a frame is built before the first update. It was handed back to the animation at once.
+- **Converter version in a packaged crate**: `ssconverter::version_string()` reports the commit the crate was published from. Built from crates.io it reported `+unknown`, and vendored into another git repository, that repository's commit.
+- **Building for Emscripten on Apple Silicon**: `scripts/release-emscripten.sh` runs there. It stopped with an error that `target-cpu=mvp` lacks neon.
+
 ## [7.0.0-beta.1] - 2026-11-18
 
 ### Added

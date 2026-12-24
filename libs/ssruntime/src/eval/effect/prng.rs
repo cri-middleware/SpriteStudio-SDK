@@ -38,7 +38,7 @@ impl XorShift32x4 {
                 *s = 1;
             }
         }
-        Self { state: u32x4::new(safe_seeds) }
+        Self { state: u32x4::from_array(safe_seeds) }
     }
 
     pub fn gen_u32(&mut self) -> u32x4 {

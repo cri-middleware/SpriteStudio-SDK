@@ -10,13 +10,13 @@ members = [
     "libs/ssruntime-ffi",
 ]
 [workspace.package]
-version = "7.0.0-beta.1"
+version = "7.0.0"
 edition = "2024"
 rust-version = "1.100"
 authors = ["CRI Middleware Co., Ltd."]
 license = "BSD-3-Clause"
 repository = "https://github.com/cri-middleware/SpriteStudio-SDK"
-homepage = "https://www.webtech.co.jp/eng/spritestudio/"
+homepage = "https://cri-middleware.github.io/SpriteStudio-SDK/"
 # Inherited only by the two `publish = false` FFI crates. Every crate that goes to
 # crates.io spells out its own `description` / `keywords` / `categories`: those are
 # what a reader sees in search results, and a published version can never edit them.
@@ -24,16 +24,16 @@ description = "Software development kit for SpriteStudio projects"
 
 
 [workspace.dependencies]
-sspj = { version = "7.0.0-beta.1", path = "libs/sspj", default-features = false }
+sspj = { version = "7.0.0", path = "libs/sspj", default-features = false }
 # `default-features = false` so the browser build can exist at all: a member cannot
 # turn off an inherited dependency's defaults, so leaving `native` (rayon + walkdir
 # + std::fs) on here puts it in every graph, `--no-default-features` included.
 # Members that want it ask for `features = ["native"]`.
-ssconverter = { version = "7.0.0-beta.1", path = "libs/ssconverter", default-features = false }
-ssab = { version = "7.0.0-beta.1", path = "libs/ssab", default-features = false }
-ssruntime = { version = "7.0.0-beta.1", path = "libs/ssruntime" }
-flatbuffers = { version = "25.12.19", default-features = false }
-wide = { version = "1.7.1", default-features = false }
+ssconverter = { version = "7.0.0", path = "libs/ssconverter", default-features = false }
+ssab = { version = "7.0.0", path = "libs/ssab", default-features = false }
+ssruntime = { version = "7.0.0", path = "libs/ssruntime" }
+flatbuffers = { version = "26.12.11", default-features = false }
+wide = { version = "1.8.0", default-features = false }
 libm = "0.2.16"
 # `race::OnceBox` alone: a lock-free, no_std "build once on first use" for the
 # runtime's per-animation cache. No std, no critical-section.
@@ -43,16 +43,17 @@ dlmalloc = "0.2.14"
 rayon = "1.12.0"
 # `default-features = false` is load-bearing: libc's default feature set enables
 # `libc/std`, which would pull std into the pure-no_std `libc_alloc` deliverables.
-libc = { version = "0.2.191", default-features = false }
-serde = { version = "1.0.229", features = ["derive"] }
+libc = { version = "0.2.192", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 quick-xml = { version = "0.42.0", features = ["serialize"] }
-clap = { version = "4.6.7", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 ordered-float = "5.5.1"
-walkdir = "2.5.0"
+walkdir = "3.1.1"
 js-sys = "0.3.107"
 cbindgen = "0.29.4"
 csbindgen = "1.9.8"
-vergen-gitcl = { version = "10.0.3", features = ["build"] }
+vergen-gitcl = { version = "10.1.0", features = ["build"] }
 
 [profile.dev]
 panic = "abort"

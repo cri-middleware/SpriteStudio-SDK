@@ -15,6 +15,8 @@ categories = ["command-line-utilities", "game-development"]
 
 [dependencies]
 clap = { workspace = true }
+# `--json`'s report.
+serde_json = { workspace = true }
 # The CLI is the native path by definition: it walks directories and converts in parallel.
 ssconverter = { workspace = true, features = ["native"] }
 

@@ -136,6 +136,8 @@ The first `update` after a seek reports the events of the destination frame. It 
 
 `ss_runtime_next_frame` / `ss_runtime_prev_frame` seek one frame forward / back, regardless of the playback direction. They do not move at the edge of the section.
 
+**When the playhead is moved, draw the destination frame, even while paused, stopped or finished.** That goes for the instance and effect children that follow the parent's frame as well as for the parent, and for a move made with `ss_runtime_set_track_frame`, `ss_runtime_set_source_frame` or `ss_runtime_set_animation_section`. A Player that skips ticks while nothing moves runs one tick after the move. No time passes on it, so pass every slot's `step` an elapsed time of 0 ([Instance Parts §3-1](../40_parts/50_instance.md#3-1-advance-only-while-the-parent-is-playing)).
+
 ## 5. Speed, frame rate and playback direction
 
 ### 5-1. Speed

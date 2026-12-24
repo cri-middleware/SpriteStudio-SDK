@@ -92,7 +92,7 @@ if (events != nullptr) {
 | Operation | Frames reported by the next `update` |
 | :--- | :--- |
 | Normal playback | The frames passed since the previous `update` |
-| `ss_runtime_play` / `ss_runtime_play_with_start_frame` | The start frame (and the frames passed after it) |
+| `ss_runtime_play` / `ss_runtime_play_with_start_frame` | The start frame (and the frames passed after it). Not reported while paused or stopped; it waits until playback moves (§3-1) |
 | `ss_runtime_set_frame_no` (seek) | The destination frame, whether playing or stopped. **The frames between the origin and the destination are not reported** |
 | `ss_runtime_next_frame` / `ss_runtime_prev_frame` / `ss_runtime_set_track_frame` / `ss_runtime_set_source_frame` | The same as a seek, for the source they move. A source other than the primary reports only when it fires events ([Animation Mixing §6](../50_features/10_animation_mixing.md#6-events)) |
 | `ss_runtime_set_animation_section` | The frame at the start of the section (the end when backward), whether playing or stopped |
@@ -102,6 +102,10 @@ The events of passed frames are reported in backward playback too.
 ### 3-1. Events on the start frame
 
 The first `update` after `play` reports the start frame (frame 0, for example) as a passed frame. This is how a key placed on frame 0 fires from the first playback.
+
+**The start frame is reported once, by the first `update` that runs with the clock running.** When `ss_runtime_pause` follows `play` at once, the updates made while held report nothing, and the first `update` after `ss_runtime_resume` reports it. When `ss_runtime_stop` follows `play` at once, it is not reported, and the next `play` reports its own start frame. So pausing or stopping right after `play` (or `ss_runtime_play_with_start_frame`) shows that frame and waits there, with no sound and no event. The start frame of an animation laid on a track while the character is paused or stopped waits for the clock too.
+
+Moving the playhead meanwhile, with a seek or by setting the playback section, drops the start frame that was waiting: the next `update` reports the destination frame instead.
 
 **Do not gate event handling on a condition meant for drawing.** If you handle events inside an optimization such as "skip drawing if the integer frame number has not changed since last time", then when the first `update` does not advance the integer frame (when the first elapsed time is short, for example), the events of the start frame are missed. Whether they are missed depends on the first elapsed time, so the result is a defect that is hard to reproduce, such as "it sounds when the game runs but not in the editor preview". Handle the events the Brain reports, whether or not you draw.
 
@@ -126,6 +130,14 @@ With animation mixing, by default only the events of the animation on track 0 ar
 The value of `ss_runtime_get_passed_event_index` is an index into the event table of **the animation of the source that fired**. Get the handle of the source that fired with `ss_runtime_get_passed_event_source_handle(ctx, i)`, ask which animation it plays with `ss_runtime_get_source_animation_index(ctx, handle)` (an index into the ssab's `animations()`), and look the index up in that animation's `events()`.
 
 **This applies to track 0 as well.** A crossfade on track 0 hands the track to the incoming animation when it begins, so from then on an event table kept from `ss_runtime_setup_animation` is the wrong one: events come back as other events, or are dropped as out of range. Only a Player that neither crossfades nor mixes can keep one table.
+
+## 5. Events of instance children
+
+**Notify game code only of the events the top-level animation's Context reports.** The user data, signal and audio keys placed in an instance part's child animation (and in its grandchildren) are not notified.
+
+Do not read events from a child Context. The Context of an independently played child reports events, but that of a child that follows the parent's frame does not, so reading them would make delivery depend on the independent playback setting.
+
+When a notification or a sound has to go with the child's motion, the key is placed in the parent animation.
 
 ---
 [Back to contents](../README.md)

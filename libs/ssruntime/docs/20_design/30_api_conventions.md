@@ -69,7 +69,7 @@ What `findPartIndex` returns when the part is not found is also up to the langua
 
 The third row is the one most easily gotten wrong. "The last update crossed a loop boundary" is a pulse that clears after one tick, so naming it `isLooped` makes it look like a state and invites the bug of reading it a tick late. For the same reason, `has…` is wrong for a pulse: it reads as "at some point, ever".
 
-`justStarted` is true for exactly one tick: the first update that runs after `play` / `play(startFrame)`. `resume` does not raise it; lifting a pause carries playback on, it does not start it.
+`justStarted` is true for exactly one tick: the first update that runs after `play` / `play(startFrame)`. `resume` does not raise it; lifting a pause carries playback on, it does not start it. It is raised on the first update that runs even when `pause` follows `play` at once; only the start frame's events wait until playback moves ([Events §3-1](../30_core/30_events.md#3-1-events-on-the-start-frame)).
 
 `isPausing` is used rather than `isPaused` to keep the same tense as its pair `isPlaying`; the Brain itself is `ss_runtime_is_pausing`.
 
@@ -382,7 +382,7 @@ All seven official Players behave this way. The internal layer that wraps the C-
 | After a tick that built no frame, such as one a Player skips for an off-screen character | The last frame built, so a part's pose and its hide flag stay a pair |
 | Before the first tick | `isPartHidden` answers "not hidden" for a part that exists. "Hidden" would send the caller down its hidden branch before anything has been drawn |
 
-A read that built a frame would cost a frame per call, and part following reads every tick, once per follower. It would also change what the next tick builds. An `OverwriteOnNextKeyframe` override skips the key on the frame it was set on only in the update in which it is first evaluated ([Part Overrides §1-3](../50_features/20_part_overrides.md#1-3-priority-modes)). After `play` or a seek, the next update passes the frame it starts on, so an override set there needs that update to evaluate it first. A read that built a frame before the update would take the first evaluation, and the update would hand the override back to the animation.
+A read that built a frame would cost a frame per call, and part following reads every tick, once per follower. It would also change what the next tick builds. An `OverwriteOnNextKeyframe` override skips the key on the frame it was set on only in the update in which it is first evaluated ([Part Overrides §1-3](../50_features/20_part_overrides.md#1-3-priority-modes)). After a seek, the next update passes the frame it lands on, so an override set there needs that update to evaluate it first. A read that built a frame before the update would take the first evaluation, and the update would hand the override back to the animation.
 
 ---
 

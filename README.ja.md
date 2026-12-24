@@ -86,10 +86,10 @@ graph LR
 まずは、サンプルプロジェクトを変換して SDK の動作を確認してみましょう。
 
 ### 1. ツール・ライブラリをダウンロードする
-[GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) ページから、各プラットフォーム向けの最新版をダウンロードしてください。
-- **ssconverter-cli**: **Windows**、**macOS**、**Linux** 用の実行ファイルが用意されています。
-- **ネイティブライブラリ (C-API)**: `spritestudio-sdk-static-libs.zip` に静的ライブラリ、`spritestudio-sdk-dynamic-libs.zip` に動的ライブラリが入っています。`libs/` に各プラットフォームの `libssruntime` と Windows・macOS・Linux の `libssconverter`、`include/` に C ヘッダ、`bindings/` に C# バインディングがあります。
-- **Web (WASM)**: 直接 JavaScript/TypeScript から利用可能なパッケージが `spritestudio-sdk-web-libs.zip` として用意されています。
+以下のリンクから最新版をダウンロードできます。すべての版は [GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) にあります。
+- **ssconverter-cli**: **Windows**、**macOS**、**Linux** 用の実行ファイルが用意されています。お使いのプラットフォームの zip を [ssconverter-cli の README の表](./cli/README.ja.md#ビルド済みバイナリ推奨)から選んでください。
+- **ネイティブライブラリ (C-API)**: [`spritestudio-sdk-static-libs.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/spritestudio-sdk-static-libs.zip) に静的ライブラリ、[`spritestudio-sdk-dynamic-libs.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/spritestudio-sdk-dynamic-libs.zip) に動的ライブラリが入っています。`libs/` に各プラットフォームの `libssruntime` と Windows・macOS・Linux の `libssconverter`、`include/` に C ヘッダ、`bindings/` に C# バインディングがあります。
+- **Web (WASM)**: 直接 JavaScript/TypeScript から利用可能なパッケージが [`spritestudio-sdk-web-libs.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/spritestudio-sdk-web-libs.zip) として用意されています。
 
 ### 2. サンプルプロジェクトをコンバートする
 このリポジトリの `tests/` にあるサンプルプロジェクト（リポジトリをクローンするか、Release の *Source code* zip を取得してください）をバイナリ形式 (`.ssab`) に変換します。ダウンロードしたツールはそのチェックアウトのルートで実行します。以下のコマンドは、展開した `ssconverter-cli` をそこに置いた前提です：

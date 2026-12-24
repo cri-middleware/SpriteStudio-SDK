@@ -248,6 +248,58 @@ fn override_color_priority_non_vs_now() {
     assert_eq!((r, g, b), (0x01, 0x02, 0x03), "HoldUntilNextAnimation must override the keyframe");
 }
 
+/// The update that reports a held start passes the frame the override was set
+/// on, however many frames were evaluated while it was held.
+#[test]
+fn override_non_set_on_a_held_start_survives_the_resume() {
+    prepare();
+    let ssab_path = fixture("overall/PartsColor.ssab");
+    let input_buf = std::fs::read(&ssab_path).expect("read PartsColor.ssab");
+    let ssab_data = SsabData::load_copy(&input_buf).expect("load");
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.expect("resource");
+    let mut context = Context::new();
+    context.bind_resource(&resource);
+    let anim = resource.get_animation_names().first().expect("an animation").clone();
+    context.setup_animation(&anim).expect("setup");
+    let idx = context.find_part_index("MIX_Whole") as usize;
+    let (cm_hash, cell_hash, _, _) = first_cell(&context);
+    let interval = 1000.0 / context.get_frame_rate().max(1) as f32;
+
+    // Frame 0 keys MIX_Whole's color and cell.
+    context.play();
+    context.pause();
+    context.set_part_color_override(idx as u32, 0, 0x0102_03FF, 0).expect("set OverwriteOnNextKeyframe color");
+    context.set_part_cell_override(idx as u32, cm_hash, cell_hash, 0).expect("set OverwriteOnNextKeyframe cell");
+    let held = |context: &mut Context<'_>, delta: f32, when: &str| {
+        let f = context.update(delta);
+        context.get_frame_data(f).expect("frame 0");
+        let slot = context.instance().part_overrides[idx].as_ref().expect(when);
+        assert!(slot.color.is_some(), "{when}: the color override");
+        assert!(slot.cell.is_some(), "{when}: the cell override");
+    };
+    for _ in 0..3 {
+        held(&mut context, interval, "held");
+    }
+    context.resume();
+    held(&mut context, 0.0, "resumed");
+    held(&mut context, 0.0, "resumed, the next update");
+
+    // Only the start is skipped: a key reached later takes both back.
+    for _ in 0..(context.get_end_frame() + 2) {
+        let f = context.update(interval);
+        context.get_frame_data(f).expect("frame");
+    }
+    assert!(context.instance().part_overrides[idx].as_ref().is_none_or(|o| o.color.is_none() && o.cell.is_none()), "both hand over on the next key");
+
+    // The same with no hold, for a frame built between play and the first update.
+    context.play();
+    context.set_part_color_override(idx as u32, 0, 0x0102_03FF, 0).expect("set OverwriteOnNextKeyframe color");
+    context.set_part_cell_override(idx as u32, cm_hash, cell_hash, 0).expect("set OverwriteOnNextKeyframe cell");
+    let f = context.get_frame_no();
+    context.get_frame_data(f).expect("frame 0");
+    held(&mut context, 0.0, "built before the first update");
+}
+
 #[test]
 fn override_non_reads_the_same_however_often_its_update_is_evaluated() {
     prepare();

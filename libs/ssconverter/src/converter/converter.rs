@@ -142,16 +142,60 @@ pub struct ConverterConfig {
     pub output: Option<OsString>,
 }
 
+/// What [`convert_sspj_to_ssab_files`] wrote: where, each binary with the names a
+/// player can be asked to play from it, and the assets the binaries load.
 #[cfg(feature = "native")]
-pub fn convert_sspj_to_ssab_files<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F) -> Result<(), crate::converter::converter_error::ConverterError>
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ConvertedFiles {
+    /// The directory everything went to: [`ConverterConfig::output`], or the one
+    /// next to the project when that is `None`.
+    pub output_dir: std::path::PathBuf,
+    /// Every `.ssab` and `.ssqb`, by file name.
+    pub binaries: Vec<ConvertedBinary>,
+    /// The images and other files the `.ssab` files load, relative to
+    /// `output_dir`, by path. Empty when the assets are embedded.
+    pub assets: Vec<std::path::PathBuf>,
+}
+
+/// One binary a conversion wrote.
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ConvertedBinary {
+    /// The file name in [`ConvertedFiles::output_dir`], such as `Ringo.ssab`.
+    pub file_name: String,
+    pub kind: BinaryKind,
+    /// The animation names of an `.ssab`, or the sequence names of an `.ssqb`.
+    pub names: Vec<String>,
+}
+
+/// Which of the two runtime binaries a [`ConvertedBinary`] is.
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum BinaryKind {
+    /// An `.ssab`: one animation pack.
+    Ssab,
+    /// An `.ssqb`: the sequences of one sequence pack.
+    Ssqb,
+}
+
+/// Converts the project at `path` and writes its binaries, and the assets they load,
+/// to [`ConverterConfig::output`] or next to the project. `on_log` receives the
+/// progress as text; the return value says what was written.
+#[cfg(feature = "native")]
+pub fn convert_sspj_to_ssab_files<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F) -> Result<ConvertedFiles, crate::converter::converter_error::ConverterError>
 where
     F: Fn(&str) + Sync + Send,
 {
     convert_sspj_to_ssab_files_cancellable(path, config, on_log, &AtomicBool::new(false))
 }
 
+/// [`convert_sspj_to_ssab_files`] that stops with [`ConverterError::Aborted`](crate::ConverterError::Aborted)
+/// once `should_stop` is set, polled between work items.
 #[cfg(feature = "native")]
-pub fn convert_sspj_to_ssab_files_cancellable<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F, should_stop: &AtomicBool) -> Result<(), crate::converter::converter_error::ConverterError>
+pub fn convert_sspj_to_ssab_files_cancellable<F>(path: &std::path::Path, config: &ConverterConfig, on_log: &F, should_stop: &AtomicBool) -> Result<ConvertedFiles, crate::converter::converter_error::ConverterError>
 where
     F: Fn(&str) + Sync + Send,
 {
@@ -189,16 +233,28 @@ where
 
     // One line per binary, by full path so that a batch's interleaved logs still say
     // which project each came from, naming what a player can be asked to play.
-    let mut written = contents.iter().collect::<Vec<_>>();
-    written.sort();
-    for (name, names) in written {
-        let kind = if name.ends_with(ssab::ssqb::ss::format::SS_SEQUENCE_BINARY_EXTENSION) { "sequences" } else { "animations" };
-        let held = if names.is_empty() { "none".to_string() } else { names.join(", ") };
-        on_log(&format!("Wrote {} ({}: {})", outdir_path.join(name).display(), kind, held));
+    let mut binaries = contents
+        .into_iter()
+        .map(|(file_name, names)| {
+            let kind = if file_name.ends_with(ssab::ssqb::ss::format::SS_SEQUENCE_BINARY_EXTENSION) { BinaryKind::Ssqb } else { BinaryKind::Ssab };
+            ConvertedBinary { file_name, kind, names }
+        })
+        .collect::<Vec<_>>();
+    binaries.sort_by(|a, b| a.file_name.cmp(&b.file_name));
+    for binary in &binaries {
+        let kind = match binary.kind {
+            BinaryKind::Ssab => "animations",
+            BinaryKind::Ssqb => "sequences",
+        };
+        let held = if binary.names.is_empty() { "none".to_string() } else { binary.names.join(", ") };
+        on_log(&format!("Wrote {} ({}: {})", outdir_path.join(&binary.file_name).display(), kind, held));
     }
 
+    let mut asset_paths = Vec::new();
     if !config.convert_config.embedded {
         let assets = crate::utils::get_assets_of_ssab_files(&convert_result, &sspj);
+        asset_paths = assets.keys().map(std::path::PathBuf::from).collect();
+        asset_paths.sort();
         let project_dir = path.parent().unwrap_or(std::path::Path::new(""));
         on_log("Copying referenced assets...");
         assets
@@ -232,7 +288,7 @@ where
             .collect::<Result<Vec<_>, _>>()?;
     }
 
-    Ok(())
+    Ok(ConvertedFiles { output_dir: outdir_path, binaries, assets: asset_paths })
 }
 
 #[cfg(feature = "native")]

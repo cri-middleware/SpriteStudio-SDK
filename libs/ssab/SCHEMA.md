@@ -75,7 +75,7 @@ Each `.ssab` is self-contained: it embeds only the ss*e resources that the speci
 | `visible_inside_mask` | bool | `visible_inside_mask` | The polarity of a masked drawing part: `1` = draw inside the mask / `0` = draw outside → [Mask §2-4](../ssruntime/docs/40_parts/40_mask.md#2-4-polarity-whether-to-draw-inside-or-outside-the-mask) |
 | `mask_write` | bool | `write_mask` | Renamed field. Turns a drawn part into a **clipping** writer. Clipping emits no `DrawBatchKind::Mask`, so the writer list has to be settled from this flag → [Mask §1-3](../ssruntime/docs/40_parts/40_mask.md#1-3-part-roles-and-mask_influence) |
 | `mask_influence` | bool | `mask_influence` | **A dual definition whose meaning changes with the role**: on a mask writer it is the OP (`0` = increment / `1` = invert); on a masked drawing part it is the target flag (`1` = affected / `0` = opted out). Clipping is both a writer and a drawing part, so the same value serves both meanings at once. Do not drop either one → [Mask §1-3](../ssruntime/docs/40_parts/40_mask.md#1-3-part-roles-and-mask_influence) |
-| `draw_as_mask` | bool | `shape_mask` / `text_mask` / `nines_mask` | Unified pure-mask flag for drawing parts (Shape/Text/Nines). Mutually-exclusive per-type tags in the source .ssae. `PartTypeMask` is always a pure mask regardless of this flag |
+| `draw_as_mask` | bool | `shape_mask` / `text_mask` / `nines_mask` | Unified pure-mask flag for drawing parts (Shape/Text/Nines). Mutually-exclusive per-type tags in the source .ssae. `PartTypeMask` is always a pure mask regardless of this flag. The converter refuses a text part with `text_mask` set: the players draw no glyphs for it, so it could neither draw nor mask |
 | `output_influence` | bool (default `true`) | `output_influence` | Carried through from the authoring data unchanged; `libssruntime` does not read it |
 | `mesh_binding` | PartMeshBinding | (computed) | Per-vertex bone influences for `PartTypeMesh`. See [Mesh Binding](#mesh-binding) below. Optional; absent for non-mesh parts. |
 | `part_type` | PartType (union) | `part_type` + type-specific fields | See below |
@@ -119,7 +119,7 @@ The following ssae pack and model-level fields are not included in ssab:
 The following ssae `SsPart` fields are editor-only and not included in ssab:
 
 - `array_index`, `show`, `locked`, `color_label` (editor UI state)
-- `inherit_type`, `inherit_rates` (`HIDE` is resolved at conversion time; the other rates are not used)
+- `inherit_type`, `inherit_rates` (the per-part Inheritance Settings, which SpriteStudio 6 deprecated. The converter refuses a pack that turns them on: a root whose rates differ from the defaults, or a part that does not follow its parent's settings. With the defaults every part multiplies in its parent's opacity and inherits neither flips nor hide. SpriteStudio's "Convert Deprecated Features To Ver.6 Compatible." bakes them into keys)
 - `bone_length`, `bone_position`, `bone_rotation` (bone editing data)
 - `weight_position`, `weight_impact`, `mesh_weight_type`, `mesh_weight_strong` (mesh weight editing)
 - `ik_depth`, `ik_rotation_arrow` (IK solver parameters)

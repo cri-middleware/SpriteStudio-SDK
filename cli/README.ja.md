@@ -10,17 +10,17 @@
 
 ## ビルド済みバイナリ（推奨）
 
-[GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) ページから **Windows**、**macOS**、**Linux** 向けのリリースをダウンロードしてください。ビルド環境は不要です。
+お使いのプラットフォームの zip をダウンロードしてください。ビルド環境は不要です。
 
-各リリースにはプラットフォームごとの zip が固定の名前で入っているため、最新版は常に同じ URL で取得できます。
+各リリースにはプラットフォームごとの zip が固定の名前で入っているため、次のリンクは常に最新版を指します。すべての版は [GitHub Releases](https://github.com/cri-middleware/SpriteStudio-SDK/releases) にあります。
 
 | プラットフォーム | アーカイブ |
 |---|---|
-| macOS（Apple silicon・Intel） | `ssconverter-cli-macos.zip` |
-| Windows x64 | `ssconverter-cli-windows.zip` |
-| Windows ARM64 | `ssconverter-cli-windows-arm64.zip` |
-| Linux x64 | `ssconverter-cli-linux.zip` |
-| Linux ARM64 | `ssconverter-cli-linux-aarch64.zip` |
+| macOS（Apple silicon・Intel） | [`ssconverter-cli-macos.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-macos.zip) |
+| Windows x64 | [`ssconverter-cli-windows.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-windows.zip) |
+| Windows ARM64 | [`ssconverter-cli-windows-arm64.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-windows-arm64.zip) |
+| Linux x64 | [`ssconverter-cli-linux.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-linux.zip) |
+| Linux ARM64 | [`ssconverter-cli-linux-aarch64.zip`](https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-linux-aarch64.zip) |
 
 ```bash
 $ curl -fsSLO https://github.com/cri-middleware/SpriteStudio-SDK/releases/latest/download/ssconverter-cli-macos.zip
@@ -57,6 +57,7 @@ $ ssconverter-cli project.sspj -o ./output_folder
 ### オプション (シングルモード)
 - `-e`, `--embedded`: 参照されているアセット（画像など）を生成される `.ssab` ファイル内に直接埋め込みます。
 - `-o`, `--out-dir <directory>`: 生成ファイルの出力先ディレクトリを指定します。
+- `--json`: 進捗のログの代わりに、標準出力に JSON のオブジェクトを 1 つ出します（[JSON の報告](#json-の報告)）。
 - `-h`, `--help`: ヘルプを表示します。
 - `-V`, `--version`: バージョン情報を表示します。
 
@@ -74,6 +75,7 @@ $ ssconverter-cli ./assets/projects ./extra_assets
 
 ### オプション (バッチモード)
 - `-e`, `--embedded`: アセットを `.ssab` ファイル内に埋め込みます。
+- `--json`: 進捗のログの代わりに、標準出力に JSON のオブジェクトを 1 つ出します（[JSON の報告](#json-の報告)）。
 - `-h`, `--help`: ヘルプを表示します。
 - `-V`, `--version`: バージョン情報を表示します。
 
@@ -111,6 +113,41 @@ $ ssconverter-cli my_game/project.sspj --embedded
 | `--embedded` | `<name>_emb/` | 同上ですが、参照アセットは各 `.ssab` 内に埋め込まれます（テクスチャの別ファイルは生成されません） |
 
 実行すると、書き出したバイナリごとに `Wrote <path> (animations: …)`（`.ssqb` なら `(sequences: …)`）の行が出ます。Player に渡せる名前はここで分かります。
+
+## JSON の報告
+
+`--json` を付けると、進捗のログの代わりに、標準出力に JSON のオブジェクトを 1 つ出し、標準エラーには何も出しません。スクリプトやコーディングアシスタントは、各プロジェクトが何を書いたか、なぜ失敗したかを、ログでなくここから読めます。終了ステータスは変わりません。
+
+`Ringo.sspj` を `-o out` で変換すると、次のように出ます（名前の一覧は短くしています）:
+
+```json
+{
+  "ok": true,
+  "converter": "7.0.0+74d9805",
+  "ssab_schema": 1,
+  "ssqb_schema": 1,
+  "projects": [
+    {
+      "path": "/work/Ringo.sspj",
+      "ok": true,
+      "output_dir": "out",
+      "binaries": [
+        { "path": "out/Ringo.ssab", "animations": ["attack1", "attack2"] },
+        { "path": "out/Ringo.ssqb", "sequences": ["attack", "dead"] },
+        { "path": "out/Ringo_tyu.ssab", "animations": ["anime_1"] }
+      ],
+      "assets": ["out/Ringo.png"]
+    }
+  ],
+  "missing": []
+}
+```
+
+- `ok` は、変換に失敗したプロジェクトがあるとき、指定したパスが存在しないとき、指定したパスに `.sspj` が見つからないときに `false` です。最後の場合は、一番上に `error.message` も付きます。
+- 失敗したプロジェクトは、`output_dir`・`binaries`・`assets` の代わりに `"ok": false` と `error.message`（ログに出るのと同じ文）を持ちます。
+- `.ssab` は `animations` を、`.ssqb` は `sequences` を持ちます。Player に渡せる名前です。`assets` は `.ssab` が読み込むファイルで、`--embedded` のときは空です。どちらも `output_dir` に繋げたパスなので、実行した場所から開けます。
+- `missing` は、指定したパスのうち存在しないものです。
+- 今後のリリースでキーが増えることがあります。ここにあるキーの意味は変えません。
 
 # 次のステップ
 

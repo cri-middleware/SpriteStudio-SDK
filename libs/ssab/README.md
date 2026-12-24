@@ -18,7 +18,7 @@ Add the following to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-ssab = "7.0.0-beta.1"
+ssab = "7.0.0"
 ```
 
 # Features
@@ -32,7 +32,7 @@ The default state enables the `std` feature (`flatbuffers/std`). Optimized for r
 
 ```toml
 [dependencies]
-ssab = "7.0.0-beta.1"
+ssab = "7.0.0"
 ```
 
 ## `no_std` Support
@@ -40,7 +40,7 @@ ssab = "7.0.0-beta.1"
 
 ```toml
 [dependencies]
-ssab = { version = "7.0.0-beta.1", default-features = false }
+ssab = { version = "7.0.0", default-features = false }
 ```
 
 ## `converter`
@@ -50,7 +50,7 @@ Enables FlatBuffers Object API (`--gen-object-api`), allowing manipulation of da
 - **Characteristics**: Read/Write access, Object API (T-structs) available.
 ```toml
 [dependencies]
-ssab = { version = "7.0.0-beta.1", features = ["converter"] }
+ssab = { version = "7.0.0", features = ["converter"] }
 ```
 
 # Usage

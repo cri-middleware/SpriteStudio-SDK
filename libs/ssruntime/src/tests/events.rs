@@ -189,3 +189,107 @@ fn a_seek_while_stopped_is_reported_by_the_next_update() {
     assert_eq!(ctx.update(1000.0), frame);
     assert_eq!(ctx.get_passed_event_indices(), [index as i32]);
 }
+
+/// A start is reported once, by the first update the clock runs in. Held or
+/// stopped at once, an animation shows the frame it starts on without firing it.
+#[test]
+fn a_start_is_reported_once_the_clock_runs() {
+    prepare();
+    let data = std::fs::read(fixture("overall/UserData.ssab")).expect("read pack");
+    let ssab_data = SsabData::load_copy(&data).unwrap();
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.unwrap();
+    let name = resource.get_animation_names().first().cloned().expect("an animation");
+    let events = resource.animations()[0].events.expect("fixture sanity: the animation has events");
+    let (index, key) = events.iter().enumerate().find(|(_, e)| e.frame_index() > 0).expect("fixture sanity: a key past frame 0");
+    let (index, frame) = (index as i32, key.frame_index() as f32);
+    let started = || {
+        let mut ctx = Context::new();
+        ctx.bind_resource(&resource);
+        ctx.setup_animation(&name).unwrap();
+        ctx.play_with_start_frame(frame);
+        ctx
+    };
+    let hold = |ctx: &mut Context<'_>, how: &str| {
+        for _ in 0..3 {
+            assert_eq!(ctx.update(1000.0), frame, "{how}: nothing moves");
+            assert!(ctx.get_passed_event_indices().is_empty(), "{how}: the start frame fired");
+        }
+    };
+
+    let mut ctx = started();
+    ctx.pause();
+    hold(&mut ctx, "held");
+    ctx.resume();
+    ctx.update(0.0);
+    assert_eq!(ctx.get_passed_event_indices(), [index], "resume brings the start");
+    ctx.update(0.0);
+    assert!(ctx.get_passed_event_indices().is_empty(), "reported once");
+
+    // A start already reported does not come back with a later hold.
+    ctx.pause();
+    ctx.update(0.0);
+    ctx.resume();
+    ctx.update(0.0);
+    assert!(ctx.get_passed_event_indices().is_empty(), "a later hold brought the start back");
+
+    let mut ctx = started();
+    ctx.stop();
+    hold(&mut ctx, "stopped");
+    ctx.resume();
+    hold(&mut ctx, "stopped and resumed");
+    ctx.play_with_start_frame(frame);
+    ctx.update(0.0);
+    assert_eq!(ctx.get_passed_event_indices(), [index], "the next play reports its own start, and only that");
+
+    // A seek is reported where it lands, held or not, and takes the place of
+    // the start that was waiting.
+    let mut ctx = started();
+    ctx.pause();
+    ctx.update(0.0);
+    ctx.set_frame_no(frame);
+    ctx.update(0.0);
+    assert_eq!(ctx.get_passed_event_indices(), [index], "a seek while held");
+    ctx.resume();
+    ctx.update(0.0);
+    assert!(ctx.get_passed_event_indices().is_empty(), "the start came after the seek");
+}
+
+/// An animation laid while the character is held starts when the hold is
+/// lifted, wherever its track's sync starts it.
+#[test]
+fn an_animation_laid_while_held_reports_its_start_once_the_clock_runs() {
+    prepare();
+    let data = std::fs::read(fixture("overall/UserData.ssab")).expect("read pack");
+    let ssab_data = SsabData::load_copy(&data).unwrap();
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.unwrap();
+    let name = resource.get_animation_names().first().cloned().expect("an animation");
+
+    for sync in [TrackSync::Free, TrackSync::Start] {
+        for stopped in [false, true] {
+            let mut ctx = Context::new();
+            ctx.bind_resource(&resource);
+            ctx.setup_animation(&name).unwrap();
+            ctx.play();
+            ctx.update(0.0);
+            if stopped {
+                ctx.stop()
+            } else {
+                ctx.pause()
+            }
+            ctx.set_track_sync(1, sync).unwrap();
+            ctx.set_track_animation(1, &name).unwrap();
+            let overlay = ctx.get_track_main_source(1).unwrap();
+            let passed = |ctx: &Context<'_>| ctx.instance().sources[overlay as usize].controller.get_passed_frames().to_vec();
+
+            ctx.update(1000.0);
+            assert!(passed(&ctx).is_empty(), "{sync:?}, stopped {stopped}: reported before the clock ran");
+            if stopped {
+                ctx.play()
+            } else {
+                ctx.resume()
+            }
+            ctx.update(0.0);
+            assert_eq!(passed(&ctx), [0], "{sync:?}, stopped {stopped}: the start once the clock runs");
+        }
+    }
+}

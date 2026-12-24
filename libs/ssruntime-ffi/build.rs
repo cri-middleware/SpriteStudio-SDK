@@ -17,6 +17,11 @@ fn module_doc(path: &Path) -> String {
 fn main() {
     println!("cargo:rerun-if-changed=../ssruntime/src");
 
+    // The target's rustflags. cbindgen runs `cargo metadata`, which would pass them
+    // to rustc for the host, and Apple Silicon rejects the wasm `target-cpu=mvp`.
+    // SAFETY: nothing else is running yet.
+    unsafe { env::remove_var("CARGO_ENCODED_RUSTFLAGS") };
+
     let crate_dir = env::var("CARGO_MANIFEST_DIR").unwrap();
     let core_dir = PathBuf::from(&crate_dir).join("..").join("ssruntime");
 

@@ -23,7 +23,7 @@ SpriteStudio のプロジェクトファイル (`.sspj`) および、それに�
 
 ```toml
 [dependencies]
-sspj = "7.0.0-beta.1"
+sspj = "7.0.0"
 ```
 
 # 使い方

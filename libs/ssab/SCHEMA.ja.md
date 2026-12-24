@@ -75,7 +75,7 @@
 | `visible_inside_mask` | bool | `visible_inside_mask` | 被マスク側の描画パーツの極性。`1` = マスクの内側に描画 / `0` = 外側に描画 → [マスク §2-4](../ssruntime/docs/40_parts/40_mask.ja.md#2-4-極性マスクの内側と外側のどちらに描くか) |
 | `mask_write` | bool | `write_mask` | フィールド名変更。描画パーツを **クリッピング** の writer にするフラグ。クリッピングには `DrawBatchKind::Mask` が出ないため、writer の確定はこのフラグから行う → [マスク §1-3](../ssruntime/docs/40_parts/40_mask.ja.md#1-3-パーツの役割と-mask_influence) |
 | `mask_influence` | bool | `mask_influence` | **役割で意味が変わる二重定義**。マスク writer では OP（`0` = 増分 / `1` = 反転）、被マスク側の描画パーツでは対象フラグ（`1` = 適用される / `0` = オプトアウト）。クリッピングは writer 兼描画パーツなので、同じ値が両方の意味で同時に使われる。片方の意味を捨てないこと → [マスク §1-3](../ssruntime/docs/40_parts/40_mask.ja.md#1-3-パーツの役割と-mask_influence) |
-| `draw_as_mask` | bool | `shape_mask` / `text_mask` / `nines_mask` | 描画パーツ (Shape/Text/Nines) の pure マスク化フラグを統合。ssae では型ごとに排他の別タグ。`PartTypeMask` は常に pure マスクなので本フラグに依らない |
+| `draw_as_mask` | bool | `shape_mask` / `text_mask` / `nines_mask` | 描画パーツ (Shape/Text/Nines) の pure マスク化フラグを統合。ssae では型ごとに排他の別タグ。`PartTypeMask` は常に pure マスクなので本フラグに依らない。`text_mask` を立てたテキストパーツは、コンバーターが変換を拒否する。Player はそのグリフを描かないので、描画もマスクもできないため |
 | `output_influence` | bool (既定 `true`) | `output_influence` | 作画データからそのまま引き継がれる。`libssruntime` は読まない |
 | `mesh_binding` | PartMeshBinding | (変換時生成) | `PartTypeMesh` 用の頂点ごとのボーン影響値。下記 [メッシュバインディング](#メッシュバインディング) 参照。メッシュ以外のパーツでは省略。 |
 | `part_type` | PartType (union) | `part_type` + 型固有フィールド | 後述 |
@@ -119,7 +119,7 @@ ssae ではパーツタイプは単純な列挙型 (`SsPartType`) であり、�
 以下の ssae `SsPart` フィールドはエディタ専用のため、ssab には含まれません:
 
 - `array_index`, `show`, `locked`, `color_label` (エディタ UI の状態)
-- `inherit_type`, `inherit_rates` (`HIDE` は変換時に解決済み。ほかのレートは使わない)
+- `inherit_type`, `inherit_rates` (SpriteStudio 6 で非推奨になったパーツごとの継承設定。これを使うパック、つまりルートの継承率が既定と違うか、親の設定に従わないパーツがあるパックは、コンバーターが変換を拒否する。既定のままなら、どのパーツも親の不透明度を掛け、反転と非表示は継承しない。SpriteStudio の「非推奨機能をVer.6互換に変換する」でキーに焼き込める)
 - `bone_length`, `bone_position`, `bone_rotation` (ボーン編集データ)
 - `weight_position`, `weight_impact`, `mesh_weight_type`, `mesh_weight_strong` (メッシュウェイト編集データ)
 - `ik_depth`, `ik_rotation_arrow` (IK ソルバーパラメータ)

@@ -14,6 +14,8 @@ on:
       - '**/*.md'
       - '.gitignore'
       - 'LICENSE*'
+      - 'docs/requirements.txt'
+      - 'overrides/**'
   # The weekly run also writes the develop caches that PRs restore from, since
   # PRs do not save (see save-if in .github/actions/setup). Weekly is enough:
   # when Cargo.lock differs, rust-cache still restores the newest cache built by
@@ -217,7 +219,7 @@ jobs:
         shell: bash
 
       - name: Install pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
 
@@ -244,13 +246,13 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           # Pinned by SHA, so the channel must be named explicitly here.
           toolchain: stable
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-audit
 
@@ -295,7 +297,7 @@ jobs:
       # runner has CPUs, where `cargo miri test` interprets them one after
       # another in a single process.
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest
 

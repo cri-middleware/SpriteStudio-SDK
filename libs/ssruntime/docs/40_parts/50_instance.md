@@ -24,7 +24,7 @@ for (InstanceChild& c : instance_children) {
     const ss_instance_step_result r = ss_instance_slot_step(
         c.slot, info, c.child_ctx,
         parent_frame_no,        // the parent's playhead
-        delta_seconds,          // elapsed time (seconds)
+        slot_delta_seconds,     // elapsed time (seconds); 0 unless the parent is playing (§3-1)
         parent_looped);         // the parent's ss_runtime_just_looped
 
     if (r.transitioned) {
@@ -57,15 +57,38 @@ for (InstanceChild& c : instance_children) {
 
 ## 3. Independent playback
 
-Instance parts and effect parts have an "independent playback" setting, which advances on the part's own elapsed time regardless of the parent's playback speed or pause (an effect part still follows the frame-rate override, [Effect Parts §2](./60_effect.md#2-arguments-of-ss_effect_slot_step)). `ss_instance_slot_is_independent` / `ss_effect_slot_is_independent` tells you whether a part plays independently (for an instance part, `independent` in the return value of `ss_instance_slot_step` does too).
+Instance parts and effect parts have an "independent playback" setting, which advances on the part's own elapsed time regardless of the parent's frame or playback speed (an effect part still follows the frame-rate override, [Effect Parts §2](./60_effect.md#2-arguments-of-ss_effect_slot_step)). **It advances only while the parent is playing** (§3-1). `ss_instance_slot_is_independent` / `ss_effect_slot_is_independent` tells you whether a part plays independently (for an instance part, `independent` in the return value of `ss_instance_slot_step` does too).
 
-- **Keep calling `step` even while the parent is paused, and even when a seek leaves the parent's frame unchanged.** Otherwise the result looks unnatural, for example particles freezing in mid-air.
 - Only **explicitly placed playback keys** (`EventInstance` / `EventEffect`) can start or restart independent playback. When the current frame has no explicit key (for example, when none was placed at the start of the animation), the Brain uses an implicit key that starts from frame 0, but an independently played child does not restart on this implicit key, even when the parent loops.
 - **Passing the same key again does not restart playback.** The slot remembers the key that last started playback; it ignores that key when a parent loop brings it back, and restarts only for a different key. So a setup of independent playback, a finite length and a single explicit key plays **only once**, however many times the parent loops (the same holds after it disappears at the end of its life). To make it appear periodically, either turn off independent playback so that it follows the parent's frame, or make the effect itself loop infinitely.
 
 All of these decisions are made inside the slot. The Player only needs to act on `step`'s return values.
 
 An independently played child does not follow the parent's reverse playback or seeking ([Limitations §3](../10_introduction/20_limitations.md#3-independent-playback-parts-do-not-follow-reverse-playback-or-seeking)).
+
+### 3-1. Advance only while the parent is playing
+
+**While the parent is paused, stopped or finished, pass `step` an elapsed time of 0.** In SpriteStudio's preview too, independently played children stop when the parent does. A slot does not look at the parent's playback state and advances the child by whatever elapsed time it is given, so stopping it is the Player's job.
+
+```cpp
+// Every frame. Read whether the parent is playing before the update
+const bool parent_playing = ss_runtime_is_playing(ctx) && !ss_runtime_is_pausing(ctx);
+const float parent_frame_no = ss_runtime_update(ctx, delta_seconds * 1000.0f);
+
+// Pass this to the step of every slot, instance parts and effect parts alike
+const float slot_delta_seconds = parent_playing ? delta_seconds : 0.0f;
+```
+
+| The parent's state | Independently played child | When it moves again |
+| :--- | :--- | :--- |
+| Paused (`ss_runtime_pause`) | Stops where it is | `ss_runtime_resume` carries on from where it stopped |
+| Stopped (`ss_runtime_stop`) | Stops where it is | `ss_runtime_play` starts it over together with the parent (§6) |
+| Finished (its configured number of loops has played) | Stops where it is | The same as stopped |
+
+- **Even while the parent is not playing, call `step` on every tick you run.** When a seek moves the parent's frame meanwhile, a child that follows the parent's frame follows it, and an independently played child starts over if the seek reaches a different key. A tick that only redraws for a seek or a part override passes 0 as well.
+- **Read whether the parent is playing before `ss_runtime_update`.** The elapsed time of the tick the parent finishes on goes to the children too. Read after the `update`, the children alone do not advance on that tick.
+- **Only the top-level animation decides.** Pass the grandchildren the elapsed time of §4 and the 0 carries through. Do not decide from `ss_runtime_is_playing` on a child Context: a child that follows the parent's frame holds no playback state (§7).
+- With animation mixing, `ss_runtime_is_playing` is the state of track 0. Once track 0 finishes, independently played children stop even if other tracks keep moving.
 
 ## 4. What to pass to the child
 
@@ -75,7 +98,7 @@ When the child advances its own instance parts and effect parts (when it advance
 | :--- | :--- |
 | The parent's playhead | Pass `r.child_frame_no` as the parent's playhead from the child's point of view |
 | Whether the parent looped | Pass `r.child_looped`. An independently played child runs on its own elapsed time, not the parent's, so for the grandchild "the parent looped" is this value, not the parent animation's `ss_runtime_just_looped`. If you forget to pass it, the grandchild's playback key is not restarted when the child loops, and it does not play from the second cycle on |
-| Elapsed time | The parent's elapsed time multiplied by the absolute value of the speed `ss_instance_slot_get_speed` reads after `ss_instance_slot_step`. The child runs at that speed, so the grandchildren run at that speed too. Passing the parent's value unchanged makes the grandchildren alone run at a different rate under a key whose speed is not 1. Do not use `speed` in `ss_event_instance_info`. When the parent goes back before an independent child's first explicit key, that holds the implicit key's 1, but the slot ignores the implicit key and keeps running the child at the previous key's speed (§3), so the grandchildren alone run at a different rate. The child's own `ss_instance_slot_step` still takes the parent's elapsed time unchanged (the slot applies the speed itself) |
+| Elapsed time | The elapsed time passed to the child's `ss_instance_slot_step` (§3-1), multiplied by the absolute value of the speed `ss_instance_slot_get_speed` reads after it. The child runs at that speed, so the grandchildren run at that speed too. Passing the same value as the child's makes the grandchildren alone run at a different rate under a key whose speed is not 1. Do not use `speed` in `ss_event_instance_info`. When the parent goes back before an independent child's first explicit key, that holds the implicit key's 1, but the slot ignores the implicit key and keeps running the child at the previous key's speed (§3), so the grandchildren alone run at a different rate. The child's own `ss_instance_slot_step` takes the elapsed time without the speed (the slot applies it itself) |
 | Sub-frame setting | Pass the child the same setting as the parent. Pass it both when the parent's setting changes and when the child is created. Otherwise the parent moves smoothly while only the child moves in whole frames |
 | Mask settings | Pass the composed settings ([Mask §2-6](./40_mask.md#2-6-composing-mask-settings-through-an-instance)) |
 
@@ -123,6 +146,10 @@ if (ss_runtime_is_finished(c.child_ctx)) { /* the child has finished its configu
 `ss_runtime_is_finished` is a state, so detect its rising edge and notify as in [Playback Control §7](../30_core/20_playback_control.md#7-detecting-loops-and-the-end). Reset the previous value used for edge detection (the equivalent of `prev_finished` in Playback Control §7-1) on `r.transitioned`.
 
 **A child that follows the parent's frame (a child without independent playback)** is only seeked from the parent's frame every frame, and holds no playback state (`is_playing` or the remaining loops). So `ss_runtime_is_finished` is **always false** for it. Once such a child finishes its configured number of loops, it **stays displayed at its last frame.** If you want to run something when the child ends, express it with a key in the parent animation.
+
+## 8. The child's events
+
+The user data, signal and audio keys of a child animation are not notified to game code ([Events §5](../30_core/30_events.md#5-events-of-instance-children)).
 
 ---
 [Back to contents](../README.md)

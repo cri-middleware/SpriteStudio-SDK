@@ -133,6 +133,7 @@ impl<'a> Context<'a> {
             // controller borrow is released.
             self.eval.override_passed_frames_workspace.clear();
             self.eval.override_passed_frames_workspace.extend_from_slice(self.instance.primary_source().controller.get_passed_frames());
+            let start_pending = self.instance.primary_source().controller.is_start_pending();
             crate::eval::override_layer::apply_part_overrides(
                 &mut self.instance.part_overrides,
                 primary_metadata.cached_parts(),
@@ -146,6 +147,7 @@ impl<'a> Context<'a> {
                 &mut self.eval.override_hide_workspace,
                 &self.eval.override_passed_frames_workspace,
                 self.instance.updates,
+                start_pending,
             );
         } else {
             // No overrides active: leave the buffer empty so compute_local_uvs

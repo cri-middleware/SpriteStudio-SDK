@@ -12,11 +12,14 @@ After loading an animation, find every effect part (`PartTypeEffect`) among the 
 
 ```cpp
 // Setup: for each effect part
-void* slot = ss_effect_slot_create(resource, effect_part->ref_effect_name_hash(), seed);
+const uint32_t name_hash = effect_part->ref_effect_name_hash();
+void* slot = ss_effect_slot_create(resource, name_hash, part_index ^ name_hash);
 if (slot == nullptr) { /* the referenced effect is not in this ssab */ }
 ```
 
-`seed` is the seed for the particles' random numbers. Give each part a different value (for example, the XOR of the part index and the effect name hash). The slot holds a reference to the resource, so you may call `ss_resource_destroy` before destroying the slot.
+The third argument is the seed for the particles' random numbers. **Pass the XOR of the part index and the effect name hash.** With any other value, the same ssab gives different particles in that Player alone. When the effect locks its random seed, the value you pass is not used and the locked seed is.
+
+The slot holds a reference to the resource, so you may call `ss_resource_destroy` before destroying the slot.
 
 ```cpp
 // Every frame, after the parent's update, for every effect part
@@ -25,7 +28,7 @@ const ss_effect_event_info ev = ss_runtime_get_active_effect_event(ctx, part_ind
 const ss_effect_step_result step = ss_effect_slot_step(
     slot, ev,
     parent_frame_no,       // the parent's playhead
-    delta_seconds,         // elapsed time (seconds)
+    slot_delta_seconds,    // elapsed time (seconds); 0 unless the parent is playing (Instance Parts §3-1)
     fps,                   // §2
     parent_looped,         // the parent's ss_runtime_just_looped
     /*y_flip*/ true,       // §2
