@@ -10,6 +10,14 @@ impl<'a> Context<'a> {
         self.instance.primary_source().controller.get_frame_no()
     }
 
+    /// The frame to draw for a host that draws whole frames only. Playing forward
+    /// it is [`Self::get_frame_no`] rounded down; playing backward, a position
+    /// between two frames is still on the upper one. Rounding down there shows
+    /// every frame a frame early, and the first one for no time.
+    pub fn get_whole_frame_no(&self) -> f32 {
+        self.instance.primary_source().controller.get_whole_frame_no() as f32
+    }
+
     /// `true` once the configured loops have completed, and sticky until the
     /// next `play` / `setup_animation`. Never `true` under an infinite loop
     /// count, and never raised by `stop`.

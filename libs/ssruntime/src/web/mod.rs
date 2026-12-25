@@ -535,6 +535,13 @@ impl SSRuntimeContext {
         self.inner.get_frame_no()
     }
 
+    /// The frame to draw when sub-frames are not: `get_frame_no` rounded down
+    /// playing forward, and the frame above a position between two playing
+    /// backward. See the C function of the name.
+    pub fn get_whole_frame_no(&self) -> f32 {
+        self.inner.get_whole_frame_no()
+    }
+
     /// `true` once the configured loops have completed, and sticky until the
     /// next `play` / `setup_animation`. Never `true` under an infinite loop
     /// count, and never raised by `stop`.

@@ -994,6 +994,19 @@ pub unsafe extern "C" fn ss_runtime_get_frame_no(context: *mut c_void) -> c_floa
     0.0
 }
 
+/// The frame to pass to `ss_runtime_get_frame_data` when sub-frames are not drawn,
+/// for the same playhead as `ss_runtime_get_frame_no`. Playing forward it is that
+/// value rounded down. Playing backward, or on the way back of a ping-pong, a
+/// playhead between two frames is still on the upper one, so rounding down would
+/// be a frame ahead. Every frame shows for the same time.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ss_runtime_get_whole_frame_no(context: *mut c_void) -> c_float {
+    if let Some(ffi_context) = unsafe { get_context(context) } {
+        return ffi_context.ctx.get_whole_frame_no();
+    }
+    0.0
+}
+
 /// Returns `true` once the configured loops have completed, staying `true`
 /// until the next `ss_runtime_play` / `ss_runtime_setup_animation`. Always
 /// `false` under an infinite loop count, and never raised by

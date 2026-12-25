@@ -17,7 +17,7 @@ void MyPlayer::tick(float delta_seconds) {
     // 3. Notify them. A handler that sets up another animation clears what is not read yet
 
     // 4. Have the Brain compute the state of that frame (§6)
-    float draw_frame = sub_frame_enabled ? frame_no : floorf(frame_no);
+    float draw_frame = sub_frame_enabled ? frame_no : ss_runtime_get_whole_frame_no(ctx);
     const uint8_t* fd = nullptr; uintptr_t fd_len = 0;
     if (!ss_runtime_get_frame_data(ctx, draw_frame, &fd, &fd_len)) return;   // §6-1
 
@@ -166,6 +166,8 @@ Set it with `ss_runtime_set_playback_direction(ctx, direction, style)`.
 | `direction` | `Forward` (forward) | `Backward` (backward) |
 | `style` | `Normal` (one way) | `PingPong` (round trip) |
 
+One cycle of a round trip (`PingPong`) shows every frame of the section once on the outward leg and once on the return leg, so the frame it turns at shows twice in a row. For a section of 5 frames, one cycle is 10 frames long.
+
 `ss_runtime_is_playing_forward` reads the direction playback is actually moving in now (reflecting the return leg of a round trip and the backward setting).
 
 ### 5-4. Playback section
@@ -176,16 +178,16 @@ Set it with `ss_runtime_set_playback_direction(ctx, direction, style)`.
 
 The Brain handles frame numbers as `float`, and can compute interpolated states between integer frames. This keeps motion smooth at high refresh rates and in slow playback.
 
-The Player decides whether to use sub-frames. If it does, pass the frame number returned by `ss_runtime_update` to `ss_runtime_get_frame_data` as is; if it does not, pass the value rounded down (§1). Pass the same setting as the parent to the children of instance parts too ([Instance Parts §4](../40_parts/50_instance.md#4-what-to-pass-to-the-child)).
+The Player decides whether to use sub-frames. If it does, pass the frame number returned by `ss_runtime_update` to `ss_runtime_get_frame_data` as is; if it does not, pass the value of `ss_runtime_get_whole_frame_no` (§1). **Do not round down yourself.** Playing backward, or on the return leg of a round trip, a playhead between two frames is still on the upper one. Rounding down runs a frame ahead, and the first frame never shows. Pass the same setting as the parent to the children of instance parts too ([Instance Parts §4](../40_parts/50_instance.md#4-what-to-pass-to-the-child)).
 
 ### 6-1. Accepted frame numbers
 
-`ss_runtime_get_frame_data` accepts frame numbers in the half-open interval **`[first frame, last frame + 1)`**. Think of frame N as occupying `[N, N+1)` in time.
+`ss_runtime_get_frame_data` accepts frame numbers in the half-open interval **`[first frame, last frame + 1)`**. Think of frame N as occupying `[N, N+1)` in time when playing forward, and `(N-1, N]` when playing backward. Every frame shows for the same time.
 
 - At the end and at loop boundaries, the playhead briefly takes a fractional value in `(last frame, last frame + 1)`. This range is **valid**, and returns the same pose as the last frame. Nothing is extrapolated past the end. **You do not need to clamp `frame_no` to the last frame.**
 - Out of range (less than the first frame, last frame + 1 or more, or `NaN`), the call returns `false` without returning FrameData (`ss_runtime_get_last_error` is `InvalidParameter`), and leaves `out_data` and `out_len` as they were. Nothing can be drawn for that frame, so every part disappears for a moment.
 
-This range is that of **the whole animation**. Even with a playback section set (§5-4), the Brain does not clamp to the section edges. While the playhead is in the slot of the section's last frame, `(section's last frame, section's last frame + 1)` (with a backward, one-way (`Normal`) loop it also lands here right after crossing the section start), the pose returned is interpolated toward the key on the frame after the section. Put the same pose as the section start on that frame outside the section, and the loop seam also joins smoothly at sub-frame precision. When you cut one animation into playback sections and do not want keys outside the section to show, you may instead clamp the `frame_no` used for drawing to the section's last frame in the Player (not the value you hold as state; §6-2).
+This range is that of **the whole animation**. Even with a playback section set (§5-4), the Brain does not clamp to the section edges. While the playhead is in the slot of the section's last frame, `(section's last frame, section's last frame + 1)` (only in forward, one-way (`Normal`) playback; backward and in a round trip the playhead rests on the frame at the end for that frame's time), the pose returned is interpolated toward the key on the frame after the section. Put the same pose as the section start on that frame outside the section, and the loop seam also joins smoothly at sub-frame precision. When you cut one animation into playback sections and do not want keys outside the section to show, you may instead clamp the `frame_no` used for drawing to the section's last frame in the Player (not the value you hold as state; §6-2).
 
 ### 6-2. Do not discard the fraction
 

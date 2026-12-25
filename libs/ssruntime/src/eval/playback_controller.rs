@@ -31,61 +31,61 @@ pub enum PlaybackDirection {
 /// (one full there-and-back, with the turn-around frame appearing in both
 /// halves to match SS6).
 pub fn resolve_frame(diff: f32, start: i32, end: i32, loops: i32, style: PlaybackStyle, direction: PlaybackDirection) -> (f32, bool) {
-    let length = (end - start + 1) as f32;
-    if length <= 0.0 {
-        let f = match direction {
-            PlaybackDirection::Forward => start as f32,
-            PlaybackDirection::Backward => end as f32,
-        };
-        return (f, true);
-    }
+    let at = resolve(diff, start, end, loops, style, direction);
+    (at.frame, at.finished)
+}
 
+/// Where [`resolve_frame`] puts the playhead.
+struct Resolved {
+    frame: f32,
+    /// See [`PlaybackController::get_whole_frame_no`].
+    whole: i32,
+    finished: bool,
+}
+
+fn resolve(diff: f32, start: i32, end: i32, loops: i32, style: PlaybackStyle, direction: PlaybackDirection) -> Resolved {
+    let forward = direction == PlaybackDirection::Forward;
+    let length = (end - start + 1) as f32;
     let cycle_len = match style {
         PlaybackStyle::Normal => length,
         PlaybackStyle::PingPong => length * 2.0,
     };
-
-    let total_len = if loops > 0 { Some((loops as f32) * cycle_len) } else { None };
-
     let elapsed = diff.max(0.0);
 
-    let finished = match total_len {
-        Some(total) => elapsed >= total,
-        None => false,
-    };
-
-    if finished {
-        let final_frame = match (style, direction) {
-            (PlaybackStyle::Normal, PlaybackDirection::Forward) => end as f32,
-            (PlaybackStyle::Normal, PlaybackDirection::Backward) => start as f32,
-            (PlaybackStyle::PingPong, PlaybackDirection::Forward) => start as f32,
-            (PlaybackStyle::PingPong, PlaybackDirection::Backward) => end as f32,
-        };
-        return (final_frame, true);
+    if length <= 0.0 {
+        let whole = if forward { start } else { end };
+        return Resolved { frame: whole as f32, whole, finished: true };
+    }
+    if loops > 0 && elapsed >= loops as f32 * cycle_len {
+        // Normal rests at the far end, a ping-pong where it set out from.
+        let whole = if forward == (style == PlaybackStyle::Normal) { end } else { start };
+        return Resolved { frame: whole as f32, whole, finished: true };
     }
 
+    // Each leg takes `length` frames, so the end a ping-pong turns at shows in
+    // both, as SpriteStudio's `nowloop` transition has it.
     let phase = elapsed - floorf(elapsed / cycle_len) * cycle_len;
-    let local_offset = match style {
-        PlaybackStyle::Normal => phase,
-        PlaybackStyle::PingPong => {
-            // Phase [0, length) is the forward half (start → end), and
-            // [length, 2*length) is the reverse half (end → start). The
-            // turn-around frame (end) appears at both `phase = length - 1`
-            // and `phase = length`, matching SS6's nowloop transition where
-            // reftime=length plays end again at the start of the reverse
-            // loop.
-            if phase < length { phase } else { cycle_len - 1.0 - phase }
-        }
-    };
+    let returning = phase >= length;
+    let leg = if returning { phase - length } else { phase };
+    let at = if forward != returning { ascend(start, end, leg, style) } else { descend(start, end, leg) };
+    Resolved { frame: at.0, whole: at.1, finished: false }
+}
 
-    let frame = match direction {
-        PlaybackDirection::Forward => start as f32 + local_offset,
-        PlaybackDirection::Backward => end as f32 - local_offset,
-    };
+/// `leg` frames up from `start`: each frame shows from its own position to the
+/// next one's. In a ping-pong the last one's time is spent on the frame itself,
+/// where the way back begins, and not on the way to the frame after the section.
+fn ascend(start: i32, end: i32, leg: f32, style: PlaybackStyle) -> (f32, i32) {
+    let frame = start as f32 + leg;
+    let whole = (floorf(frame) as i32).min(end);
+    (if style == PlaybackStyle::PingPong { frame.min(end as f32) } else { frame }, whole)
+}
 
-    let frame = if frame < start as f32 { start as f32 } else { frame };
-
-    (frame, false)
+/// `leg` frames down from `end`: each frame shows from its own position to the
+/// one below, so a position between two frames is on the upper one. The time of
+/// the first frame, which has none below, is spent on it.
+fn descend(start: i32, end: i32, leg: f32) -> (f32, i32) {
+    let whole = end - floorf(leg) as i32;
+    ((end as f32 - leg).max(start as f32), whole.max(start))
 }
 
 /// The settings that describe how a host plays an animation rather than the
@@ -153,7 +153,11 @@ pub struct PlaybackController {
     is_skip_frames: bool,
 
     playback_forward: i32,
+    /// What [`Self::get_frame_no`] reads: `position` kept in the section, where
+    /// the last frame of a leg is shown for as long as the others.
     current_frame: f32,
+    position: f32,
+    whole_frame: i32,
     next_frame_time: f32,
     remain_loops: i32,
     end_frame_reached: bool,
@@ -169,6 +173,14 @@ pub struct PlaybackController {
 impl PlaybackController {
     pub fn get_frame_no(&self) -> f32 {
         self.current_frame
+    }
+
+    /// The frame to show when only whole frames are. Going up it is
+    /// [`Self::get_frame_no`] rounded down. Going down, a position between two
+    /// frames has not left the upper one yet, so rounding down would be a frame
+    /// ahead. Every frame shows for the same time either way.
+    pub fn get_whole_frame_no(&self) -> i32 {
+        self.whole_frame
     }
 
     /// `true` while the last frame of a cycle is being shown. With a finite
@@ -300,6 +312,8 @@ impl PlaybackController {
 
             playback_forward: 1,
             current_frame: 0.0,
+            position: 0.0,
+            whole_frame: 0,
             next_frame_time: 0.0,
             loops: -1,
             remain_loops: -1,
@@ -336,7 +350,7 @@ impl PlaybackController {
 
     fn reset_state(&mut self) {
         self.next_frame_time = 0.0;
-        self.current_frame = 0.0;
+        self.put(0.0);
         self.end_frame_reached = false;
         self.just_looped = false;
         self.passed_frames.clear();
@@ -375,7 +389,7 @@ impl PlaybackController {
         self.start_frame = self.anime_data_start_frame;
         self.end_frame = self.anime_data_end_frame;
 
-        self.current_frame = start_frame as f32;
+        self.put(start_frame as f32);
         // Resets `remain_loops` too: a stale count from a previous animation
         // would otherwise raise `end_frame_reached` at the end of this one's
         // first cycle.
@@ -499,7 +513,7 @@ impl PlaybackController {
         self.start_frame = if in_range(start_frame) { start_frame } else { self.anime_data_start_frame };
         self.end_frame = if in_range(end_frame) { end_frame } else { self.anime_data_end_frame };
 
-        self.current_frame = if self.playback_direction == PlaybackDirection::Forward { self.start_frame as f32 } else { self.end_frame as f32 };
+        self.put(if self.playback_direction == PlaybackDirection::Forward { self.start_frame } else { self.end_frame } as f32);
         self.head_out();
         self.needs_evaluation = true;
         self.start_pending = false;
@@ -518,7 +532,7 @@ impl PlaybackController {
     }
 
     fn report_landing(&mut self) {
-        self.passed_frames.push(floorf(self.current_frame) as i32);
+        self.passed_frames.push(self.whole_frame);
         self.needs_evaluation = false;
         self.start_pending = false;
     }
@@ -538,131 +552,129 @@ impl PlaybackController {
 
         let to_next_frame = self.is_playing && !self.is_pausing;
         if to_next_frame && self.update_interval != 0.0 {
-            let s = if self.is_skip_frames {
+            let distance = if self.is_skip_frames {
                 // Timed Animation: Advance by the exact elapsed time (can skip frames)
-                (delta / self.update_interval) * self.playback_forward as f32
+                delta / self.update_interval
             } else {
                 // Fixed Animation: Accumulate time and advance by exactly one frame at a time
                 self.next_frame_time += delta;
                 if self.next_frame_time >= self.update_interval {
                     self.next_frame_time -= self.update_interval;
-                    self.playback_forward as f32
+                    1.0
                 } else {
                     0.0
                 }
             };
-
-            if s != 0.0 {
+            if distance > 0.0 && distance.is_finite() {
                 self.end_frame_reached = false;
-
-                // A section of one frame has no legs to turn between.
-                if self.playback_style == PlaybackStyle::PingPong && self.start_frame != self.end_frame {
-                    self.advance_pingpong(s * self.playback_forward as f32);
-                    return self.current_frame;
-                }
-
-                let next: f32 = self.current_frame + s;
-                let next_frame_no = floorf(next) as i32;
-                let mut next_frame_decimal = next - next_frame_no as f32;
-                let mut current_frame_no = floorf(self.current_frame) as i32;
-
-                let v = (next_frame_no - current_frame_no).abs();
-                for _ in 0..v {
-                    let mut frame_no = current_frame_no + self.playback_forward;
-
-                    let (start_limit, end_limit) = if self.playback_forward > 0 { (self.start_frame, self.end_frame) } else { (self.end_frame, self.start_frame) };
-
-                    if frame_no == end_limit && self.remain_loops != -1 {
-                        self.end_frame_reached = true;
-                    }
-
-                    let is_reached = if self.playback_forward > 0 { frame_no > end_limit } else { frame_no < end_limit };
-
-                    if is_reached {
-                        if self.remain_loops != -1 {
-                            self.remain_loops -= 1;
-                        }
-                        if self.remain_loops == 0 {
-                            self.is_playing = false;
-                            self.end_frame_reached = true;
-                            // Park on the end frame and stop. It is not pushed to
-                            // `passed_frames`: reaching it is what let this branch be
-                            // entered, so it was already reported -- either earlier in
-                            // this same loop, or by the update that landed on it.
-                            // Pushing again re-fires its events.
-                            current_frame_no = end_limit;
-                            next_frame_decimal = 0.0;
-                            break;
-                        }
-                        frame_no = start_limit;
-                        self.just_looped = true;
-                    }
-                    current_frame_no = frame_no;
-                    self.passed_frames.push(current_frame_no);
-                }
-                if self.is_playing {
-                    // A backward wrap keeps a decimal computed near frame 0, which
-                    // can round up to the next whole frame at this magnitude.
-                    let whole = current_frame_no as f32;
-                    self.current_frame = (whole + next_frame_decimal).min((whole + 1.0).next_down());
-                } else {
-                    self.current_frame = current_frame_no as f32;
-                }
+                self.advance(distance);
             }
         }
         self.current_frame
     }
 
-    /// Moves a ping-pong on by `distance` frames, turning it exactly at the ends
-    /// of the section, so a round trip takes the same time however it is cut up
-    /// into updates.
-    fn advance_pingpong(&mut self, mut distance: f32) {
-        if !(distance > 0.0 && distance.is_finite()) {
-            return;
-        }
-        let (low, high) = (self.start_frame as f32, self.end_frame as f32);
+    /// Moves the playhead on by `distance` frames. A leg, one way through the
+    /// section, takes a frame's time for each of its frames, so playback takes
+    /// the same time however it is cut up into updates.
+    fn advance(&mut self, distance: f32) {
+        // In f64, where taking a leg off never rounds back to the same distance.
+        let mut left = f64::from(distance.min(i32::MAX as f32));
         loop {
             let forward = self.playback_forward > 0;
-            // Negative inside the last frame's slot, which a seek can land in.
-            let room = if forward { high - self.current_frame } else { self.current_frame - low };
-            if distance <= room {
-                self.pass_to(if forward { (self.current_frame + distance).min(high) } else { (self.current_frame - distance).max(low) });
+            // Where the leg's last frame has had its time. A playhead outside the
+            // section, which `play_with_start_frame` can put it, gets the time of
+            // the frame it is on.
+            let far = if forward { self.end_frame } else { self.start_frame };
+            let edge = if forward { far.max(self.whole_frame) + 1 } else { far.min(self.whole_frame) - 1 };
+            let room = f64::from(edge - floorf(self.position) as i32) - f64::from(self.position - floorf(self.position));
+            if left < room.abs() {
+                self.move_within_leg(left, edge);
                 return;
             }
-            if room > 0.0 {
-                self.pass_to(if forward { high } else { low });
-                distance -= room;
-            }
+            self.pass_to(far);
+            left -= room.abs();
 
-            self.playback_forward = -self.playback_forward;
-            if self.is_outward() {
-                if self.remain_loops != -1 {
-                    self.remain_loops -= 1;
-                }
-                if self.remain_loops == 0 {
-                    self.is_playing = false;
-                    self.end_frame_reached = true;
-                    return;
-                }
-                self.just_looped = true;
+            if self.is_pingpong() && self.is_outward() {
+                self.playback_forward = -self.playback_forward;
+                self.turn_at(far);
+                continue;
+            }
+            if self.remain_loops != -1 {
+                self.remain_loops -= 1;
+            }
+            if self.remain_loops == 0 {
+                // Rests on the frame the leg ended on, which is reported already.
+                self.is_playing = false;
+                self.end_frame_reached = true;
+                self.put(far as f32);
+                return;
+            }
+            self.just_looped = true;
+            if self.is_pingpong() {
+                self.playback_forward = -self.playback_forward;
+                self.turn_at(far);
+            } else {
+                let near = if forward { self.start_frame } else { self.end_frame };
+                self.passed_frames.push(near);
+                self.put(near as f32);
             }
         }
     }
 
-    /// Moves the playhead to `frame` along the current heading, reporting every
-    /// frame whose slot it enters.
-    fn pass_to(&mut self, frame: f32) {
-        let origin = if self.playback_direction == PlaybackDirection::Forward { self.start_frame } else { self.end_frame };
-        let last = floorf(frame) as i32;
-        let mut frame_no = floorf(self.current_frame) as i32;
-        while frame_no != last {
-            frame_no += self.playback_forward;
-            self.passed_frames.push(frame_no);
-            if frame_no == origin && !self.is_outward() && self.remain_loops != -1 {
+    /// The rest of an update that ends before the leg does, at `edge`.
+    fn move_within_leg(&mut self, distance: f64, edge: i32) {
+        let edge = edge as f32;
+        let whole = if self.playback_forward > 0 {
+            self.position = ((f64::from(self.position) + distance) as f32).min(edge.next_down());
+            floorf(self.position) as i32
+        } else {
+            self.position = ((f64::from(self.position) - distance) as f32).max(edge.next_up());
+            -(floorf(-self.position) as i32)
+        };
+        self.pass_to(whole);
+        self.current_frame = if self.playback_forward < 0 {
+            self.position.max(self.start_frame.min(self.whole_frame) as f32)
+        } else if self.is_pingpong() {
+            self.position.min(self.end_frame.max(self.whole_frame) as f32)
+        } else {
+            self.position
+        };
+    }
+
+    /// Reports each frame up to `last` along the current heading. A `last` that
+    /// is not ahead, as after a seek into the middle of a frame, reports nothing.
+    fn pass_to(&mut self, last: i32) {
+        let returning = !self.is_pingpong() || !self.is_outward();
+        let far = if self.playback_forward > 0 { self.end_frame } else { self.start_frame };
+        while (last - self.whole_frame) * self.playback_forward > 0 {
+            self.whole_frame += self.playback_forward;
+            self.passed_frames.push(self.whole_frame);
+            if self.whole_frame == far && returning && self.remain_loops != -1 {
                 self.end_frame_reached = true;
             }
         }
+    }
+
+    /// Starts a leg of a ping-pong on the frame the last one ended on, which is
+    /// not reported again.
+    fn turn_at(&mut self, frame: i32) {
+        if self.whole_frame != frame {
+            self.passed_frames.push(frame);
+        }
+        self.put(frame as f32);
+    }
+
+    /// Puts the playhead on `frame`, with the time of a whole frame ahead of it
+    /// when `frame` is one.
+    fn put(&mut self, frame: f32) {
         self.current_frame = frame;
+        self.position = frame;
+        self.whole_frame = floorf(frame) as i32;
+    }
+
+    /// Whether the way back is a leg of its own. A section of one frame has none.
+    fn is_pingpong(&self) -> bool {
+        self.playback_style == PlaybackStyle::PingPong && self.start_frame != self.end_frame
     }
 
     /// Whether playback moves the way it was set to, rather than on the return
@@ -698,14 +710,16 @@ impl PlaybackController {
         self.end_frame_reached = false;
         self.just_looped = false;
 
-        let mut current_frame = match &self.playback_direction {
+        let start = match &self.playback_direction {
             PlaybackDirection::Forward => self.start_frame as f32,
             PlaybackDirection::Backward => self.end_frame as f32,
         };
-        if frame_no >= 0.0 {
-            current_frame = frame_no;
+        let start = if frame_no >= 0.0 { frame_no } else { start };
+        // An instance child is started where its slot has just put it, which has
+        // settled the whole frame too.
+        if start != self.current_frame {
+            self.put(start);
         }
-        self.current_frame = current_frame;
         self.head_out();
         self.needs_evaluation = true;
         self.start_pending = true;
@@ -743,7 +757,11 @@ impl PlaybackController {
     }
 
     pub fn set_frame_no(&mut self, frame: f32) {
-        self.current_frame = self.clamp_to_section(frame);
+        // No update could move a playhead that is nowhere.
+        if frame.is_nan() {
+            return;
+        }
+        self.put(self.clamp_to_section(frame));
         self.next_frame_time = 0.0;
         self.needs_evaluation = true;
         self.start_pending = false;
@@ -772,8 +790,9 @@ impl PlaybackController {
     /// what allows parent-driven seek / reverse / frame-skip on Instance parts
     /// to render correctly.
     pub fn set_frame_relative(&mut self, diff: f32) {
-        let (frame, _finished) = resolve_frame(diff, self.start_frame, self.end_frame, self.loops, self.playback_style, self.playback_direction);
-        self.current_frame = frame;
+        let at = resolve(diff, self.start_frame, self.end_frame, self.loops, self.playback_style, self.playback_direction);
+        self.put(at.frame);
+        self.whole_frame = at.whole;
         self.next_frame_time = 0.0;
         self.needs_evaluation = true;
         self.start_pending = false;
@@ -1357,9 +1376,8 @@ mod tests {
         t.set_loop_count(1);
         t.set_skip_frames(false);
         t.play();
-        // Out 0..3, back 3..0. The trailing 0 -- where playback stops -- must be
-        // reported once. (The peak is not doubled here: the duplicated
-        // turn-around frame is a `resolve_frame` property, not an `update` one.)
+        // Out 0..3, back 3..0. The peak shows in both legs and is reported once,
+        // and so is the trailing 0, where playback stops.
         assert_eq!(collect_passed(&mut t, 10), [0, 1, 2, 3, 2, 1, 0]);
     }
 
@@ -1377,27 +1395,105 @@ mod tests {
 
     #[test]
     fn pingpong_turns_at_the_ends_whatever_the_step() {
-        assert_eq!(pingpong_positions(PlaybackDirection::Forward, 1.0, 9), [1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0, 0.0, 1.0]);
-        assert_eq!(pingpong_positions(PlaybackDirection::Forward, 0.5, 18), [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.0, 0.5, 1.0]);
-        assert_eq!(pingpong_positions(PlaybackDirection::Backward, 0.75, 6), [3.25, 2.5, 1.75, 1.0, 0.25, 0.5]);
+        assert_eq!(pingpong_positions(PlaybackDirection::Forward, 1.0, 11), [1.0, 2.0, 3.0, 4.0, 4.0, 3.0, 2.0, 1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(pingpong_positions(PlaybackDirection::Forward, 0.5, 20), [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.0, 0.0, 0.0]);
+        assert_eq!(pingpong_positions(PlaybackDirection::Backward, 0.75, 8), [3.25, 2.5, 1.75, 1.0, 0.25, 0.0, 0.25, 1.0]);
 
-        // One round trip is 8 frames however it is cut up.
+        // One round trip is 10 frames however it is cut up.
         for step in [0.1, 0.4, 0.7, 1.3, 2.6, 11.0] {
             let mut position = 0.0f32;
             for (i, got) in pingpong_positions(PlaybackDirection::Forward, step, 200).into_iter().enumerate() {
                 position += step;
-                let phase = position % 8.0;
-                let expected = if phase <= 4.0 { phase } else { 8.0 - phase };
+                let phase = position % 10.0;
+                let expected = if phase < 5.0 { phase.min(4.0) } else { (9.0 - phase).max(0.0) };
                 assert!((got - expected).abs() < 0.01, "step {step}, update {i}: {got}, expected {expected}");
             }
         }
     }
 
+    /// What SpriteStudio 7.6 shows for a 0..=4 instance at half speed, one parent
+    /// frame at a time.
+    #[test]
+    fn every_whole_frame_shows_for_the_same_time_both_ways() {
+        use PlaybackDirection::{Backward, Forward};
+        use PlaybackStyle::{Normal, PingPong};
+        let up = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+        let down = [4, 4, 3, 3, 2, 2, 1, 1, 0, 0];
+        for (direction, style, cycle) in [(Forward, Normal, up.to_vec()), (Backward, Normal, down.to_vec()), (Forward, PingPong, [up, down].concat()), (Backward, PingPong, [down, up].concat())] {
+            let mut played = PlaybackController::new();
+            played.setup(0, 4, 100);
+            played.set_playback_direction(direction, style);
+            played.play();
+            let mut placed = PlaybackController::new();
+            placed.setup(0, 4, 100);
+            placed.set_playback_direction(direction, style);
+            for i in 0..3 * cycle.len() {
+                let expected = cycle[i % cycle.len()];
+                assert_eq!(played.get_whole_frame_no(), expected, "update {i} of {direction:?} {style:?}");
+                placed.set_frame_relative(i as f32 * 0.5);
+                assert_eq!(placed.get_whole_frame_no(), expected, "frame {i} of {direction:?} {style:?}");
+                assert_eq!(placed.get_frame_no(), played.get_frame_no(), "frame {i} of {direction:?} {style:?}");
+                played.update(5.0);
+            }
+        }
+    }
+
+    /// No update lands on a whole frame here, as on a display whose rate is not
+    /// the animation's. Rounded down, the frame a ping-pong turned at was gone.
+    #[test]
+    fn every_whole_frame_shows_as_often_at_an_uneven_rate() {
+        for (direction, style) in [(PlaybackDirection::Forward, PlaybackStyle::PingPong), (PlaybackDirection::Backward, PlaybackStyle::PingPong), (PlaybackDirection::Backward, PlaybackStyle::Normal)] {
+            let mut t = PlaybackController::new();
+            t.setup(0, 4, 30);
+            t.set_playback_direction(direction, style);
+            t.play();
+            let mut shown = [0u32; 5];
+            for _ in 0..20_000 {
+                t.update(1000.0 / 59.94);
+                shown[t.get_whole_frame_no() as usize] += 1;
+            }
+            for (frame, n) in shown.iter().enumerate() {
+                assert!((3_900..=4_100).contains(n), "{direction:?} {style:?}: frame {frame} showed {n} times of 20000");
+            }
+        }
+    }
+
+    #[test]
+    fn a_start_where_the_playhead_stands_keeps_the_whole_frame() {
+        let mut t = PlaybackController::new();
+        t.setup(0, 4, 100);
+        t.set_playback_direction(PlaybackDirection::Backward, PlaybackStyle::Normal);
+        t.set_frame_relative(0.5);
+        assert_eq!((t.get_frame_no(), t.get_whole_frame_no()), (3.5, 4));
+        t.play_with_start_frame(3.5);
+        assert_eq!(t.get_whole_frame_no(), 4, "as an instance child is started");
+        t.set_frame_no(3.5);
+        assert_eq!(t.get_whole_frame_no(), 3, "a seek is to the frame it names");
+        t.update(2.0);
+        assert_eq!(t.get_whole_frame_no(), 3, "and playback does not go back up from it");
+        t.update(10.0);
+        assert_eq!(t.get_whole_frame_no(), 3);
+        t.update(10.0);
+        assert_eq!(t.get_whole_frame_no(), 2);
+    }
+
+    #[test]
+    fn a_seek_to_nowhere_leaves_the_playhead() {
+        let mut t = PlaybackController::new();
+        t.setup(0, 4, 100);
+        t.set_playback_direction(PlaybackDirection::Forward, PlaybackStyle::PingPong);
+        t.play();
+        t.update(20.0);
+        t.set_frame_no(f32::NAN);
+        assert_eq!(t.get_frame_no(), 2.0);
+        assert_eq!(t.update(10.0), 3.0);
+    }
+
     #[test]
     fn pingpong_reports_each_turn_once_whatever_the_step() {
-        // 24 frames of time: three round trips of a 0..=4 section.
+        // 30 frames of time: three round trips of a 0..=4 section.
         let expected: Vec<i32> = core::iter::once(0).chain([1, 2, 3, 4, 3, 2, 1, 0].into_iter().cycle().take(24)).collect();
-        for updates in [24, 32, 48, 64, 96, 192, 3] {
+        for updates in [30, 40, 60, 80, 120, 240, 3] {
             let mut t = PlaybackController::new();
             t.setup(0, 4, 100);
             t.set_playback_direction(PlaybackDirection::Forward, PlaybackStyle::PingPong);
@@ -1405,13 +1501,13 @@ mod tests {
             let mut passed = Vec::new();
             let mut loops = 0;
             for _ in 0..updates {
-                t.update(240.0 / updates as f32);
+                t.update(300.0 / updates as f32);
                 passed.extend_from_slice(t.get_passed_frames());
                 loops += t.just_looped() as i32;
             }
             assert_eq!(passed, expected, "{updates} updates");
             if updates > 3 {
-                assert_eq!(loops, 2, "{updates} updates: the third trip is not left yet");
+                assert_eq!(loops, 3, "{updates} updates");
             }
         }
     }
@@ -1445,8 +1541,9 @@ mod tests {
         t.set_playback_direction(PlaybackDirection::Forward, PlaybackStyle::PingPong);
         t.play();
         t.set_frame_no(4.75);
-        assert_eq!(t.update(5.0), 4.25);
+        assert_eq!(t.update(5.0), 3.75);
         assert_eq!(t.get_passed_frames(), [4]);
+        assert_eq!(t.get_whole_frame_no(), 4);
         assert!(!t.is_playing_forward());
     }
 
@@ -1593,8 +1690,8 @@ mod tests {
         // At 10, it should NOT have reached end yet in PingPong (need to return to 0)
         assert!(!t.is_end_frame_reached(), "end_frame_reached should not be true at far end in PingPong");
 
-        // Backward: 10 -> 0
-        for i in (0..=9).rev() {
+        // Backward: 10 -> 0, and 10 shows on the way back as well
+        for i in (0..=10).rev() {
             let frame = t.update(interval);
             assert_eq!(frame, i as f32, "Backward failed at step {}", i);
         }
@@ -1738,8 +1835,8 @@ mod tests {
 
         assert!(!t.is_end_frame_reached());
 
-        // Then Forward: 0 -> 10
-        for i in 1..=10 {
+        // Then Forward: 0 -> 10, and 0 shows on the way back as well
+        for i in 0..=10 {
             let frame = t.update(interval);
             assert_eq!(frame, i as f32, "Return forward failed at step {}", i);
         }
@@ -1865,9 +1962,9 @@ mod tests {
         t.play();
 
         // Currently at 0.0.
-        // Advance by 12.0 frames.
-        // 0.0 -> 10.0 (hit end) -> (12.0 - 10.0 = 2.0 frames backwards) -> 8.0
-        let delta = (1000.0 / 30.0) * 12.0;
+        // Advance by 13.0 frames.
+        // Out 0..10 takes 11, and 2.0 back from 10.0 is 8.0
+        let delta = (1000.0 / 30.0) * 13.0;
 
         let frame = t.update(delta);
         assert_eq!(floorf(frame), 8.0, "Should have bounced back to frame 8");
@@ -1926,8 +2023,8 @@ mod tests {
         // 10.0 -> 2.5 (Skip 7.5 frames backward)
         t.update(interval * 7.5);
         let passed = t.get_passed_frames();
-        // Expected: 10 (start), 9, 8, 7, 6, 5, 4, 3, 2 (final floor(2.5))
-        let expected = vec![10, 9, 8, 7, 6, 5, 4, 3, 2];
+        // Expected: 10 (start), 9, 8, 7, 6, 5, 4, 3 (2.5 has not left 3 yet)
+        let expected = vec![10, 9, 8, 7, 6, 5, 4, 3];
         assert_eq!(passed, expected.as_slice());
     }
 
@@ -1941,11 +2038,11 @@ mod tests {
 
         let interval = 1000.0 / 30.0;
 
-        // Advance 12.5 frames.
+        // Advance 14.5 frames.
         // 0 -> 5 (Forward end) : 0,1,2,3,4,5
         // 5 -> 0 (Backward end) : 4,3,2,1,0
         // 0 -> 2.5 (Forward) : 1, 2
-        t.update(interval * 12.5);
+        t.update(interval * 14.5);
         let passed = t.get_passed_frames();
         let expected = vec![0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, 1, 2];
         assert_eq!(passed, expected.as_slice());
@@ -2000,19 +2097,19 @@ mod tests {
         // In ping-pong, hitting the far end doesn't count as a "loop" completion until we return to origin
         assert!(!t.just_looped(), "Should not loop at far end of pingpong");
 
-        // Backward 4..1
-        for _ in 0..4 {
+        // Backward 4..0
+        for _ in 0..5 {
             t.update(interval);
             assert!(!t.just_looped(), "Should not be looped during backward");
         }
 
-        // Frame 0 -> 1 (Loop 1 complete)
+        // Frame 0, on the way out again (Loop 1 complete)
         t.update(interval);
         assert!(t.just_looped(), "Should be looped when returning to origin in pingpong");
         assert!(!t.is_end_frame_reached());
 
-        // Forward 1..4 again
-        for _ in 0..4 {
+        // Forward 1..5 again
+        for _ in 0..5 {
             t.update(interval);
             assert!(!t.just_looped());
         }
@@ -2021,8 +2118,8 @@ mod tests {
         t.update(interval);
         assert!(!t.just_looped());
 
-        // Backward 4..1
-        for _ in 0..4 {
+        // Backward 4..0
+        for _ in 0..5 {
             t.update(interval);
             assert!(!t.just_looped());
         }
