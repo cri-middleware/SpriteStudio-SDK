@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The converter writes nothing outside the output directory**: a project whose image path leads out of it, as `../tex/hero.png` does when the image lies beside the image folder, fails to convert with an error naming the path, and writes nothing. The image used to be copied next to the output directory. Embedding the assets is not affected, nor is a conversion whose copy would be the image itself.
 - **The converter checks a bitmap font's page images**: a `.fnt` that names an image outside the project folder is refused, as cell map images, external textures and sounds are.
 - **Parts color, shader and texture change of an animation at weight 0**: they show while track 0's main animation has no weight, as on the first frame of a crossfade held by a pause or with `ss_runtime_set_source_weight` at 0. The frame data held the values without the flags that tell a Player to use them.
+- **The converter finds a cell map in a folder**: an animation that names its cell map with the folder, as `parts/hero.ssce`, was converted without the cell map and its image, with no error, and drew nothing.
+- **The converter follows the parent's hide settings**: a part set to follow its parent's Inheritance Settings was hidden with its parent when the project still held an old hide rate for the part. The per-part Inheritance Settings are refused, so no part inherits hide.
+- **A sequence pack with no sequences converts**: a `.ssqe` with an empty list failed the whole project.
+- **`ss_runtime_reset` stops playback**: `ss_runtime_is_clock_playing` and `ss_runtime_is_clock_pausing` kept their values until the next resource or animation was set.
+- **Starting an instance child in the Player Porting Guide**: the sample starts the child with `ss_runtime_play_with_start_frame` at `child_frame_no`. With `ss_runtime_play`, the instances and effects inside a child that follows the parent's frame were looked up at the start of its section for that tick.
 
 ## [7.0.0] - 2026-12-24
 

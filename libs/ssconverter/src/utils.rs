@@ -49,9 +49,11 @@ pub fn asset_path_parent(path: &str) -> Option<&str> {
 /// File extension used by sspj cellmap entries.
 pub const CELLMAP_FILE_EXT: &str = ".ssce";
 
-/// Strip the `.ssce` suffix from a cellmap file name. Inputs without the
-/// suffix are returned unchanged so callers can pass either form.
+/// The name of the cell map in a `.ssce`, from its path in the project: without
+/// the folder and the suffix. A name without them is returned unchanged, so
+/// callers can pass either form.
 pub fn cellmap_basename(file_name: &str) -> &str {
+    let file_name = file_name.rsplit_once(ASSET_PATH_SEPARATOR).map_or(file_name, |(_, name)| name);
     file_name.strip_suffix(CELLMAP_FILE_EXT).unwrap_or(file_name)
 }
 
@@ -314,6 +316,13 @@ mod test {
 
     // The same table under each identifier: what the slots of an `.ssqb` hold is not
     // what those of an `.ssab` hold, so its bytes are not read as one.
+    #[test]
+    fn a_cell_map_is_named_without_its_folder_and_suffix() {
+        for file_name in ["Ringo.ssce", "Ringo", "sub/Ringo.ssce", "a/b/Ringo.ssce"] {
+            assert_eq!(cellmap_basename(file_name), "Ringo", "{file_name}");
+        }
+    }
+
     #[test]
     #[cfg(feature = "native")]
     fn only_an_ssab_is_read_for_its_assets() {

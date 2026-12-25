@@ -159,6 +159,25 @@ fn setting_up_binding_or_resetting_drops_the_collected_events() {
     assert!(ctx.get_passed_event_source_handles().is_empty(), "reset");
 }
 
+#[test]
+fn a_reset_context_is_neither_playing_nor_held() {
+    prepare();
+    let data = std::fs::read(fixture("overall/UserData.ssab")).expect("read pack");
+    let ssab_data = SsabData::load_copy(&data).unwrap();
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.unwrap();
+    let mut ctx = Context::new();
+    ctx.bind_resource(&resource);
+    let name = resource.get_animation_names().first().cloned().expect("an animation");
+    ctx.setup_animation(&name).unwrap();
+    ctx.play();
+    ctx.pause();
+    assert!(ctx.is_clock_playing() && ctx.is_clock_pausing(), "fixture sanity");
+
+    ctx.reset();
+    assert!(!ctx.is_clock_playing(), "playing");
+    assert!(!ctx.is_clock_pausing(), "held");
+}
+
 /// A seek on a stopped character is reported by the next update, which moves
 /// nothing: what a Player that skips ticks while stopped has to run to report one.
 #[test]
