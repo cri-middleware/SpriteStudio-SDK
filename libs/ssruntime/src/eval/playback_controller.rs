@@ -808,11 +808,9 @@ impl PlaybackController {
      * The function ignores direction and style.
      */
     pub fn next_frame(&mut self) {
-        let current_frame = floorf(self.current_frame) as i32;
-        if current_frame == self.end_frame {
-            return;
+        if self.whole_frame != self.end_frame {
+            self.set_frame_no((self.whole_frame + 1) as f32);
         }
-        self.set_frame_no((current_frame + 1) as f32);
     }
 
     /**
@@ -820,11 +818,9 @@ impl PlaybackController {
      * The function ignores direction and style.
      */
     pub fn prev_frame(&mut self) {
-        let current_frame = floorf(self.current_frame) as i32;
-        if current_frame == self.start_frame {
-            return;
+        if self.whole_frame != self.start_frame {
+            self.set_frame_no((self.whole_frame - 1) as f32);
         }
-        self.set_frame_no((current_frame - 1) as f32);
     }
 }
 
@@ -1514,6 +1510,26 @@ mod tests {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_step_goes_to_the_frame_next_to_the_one_showing() {
+        for (direction, shown) in [(PlaybackDirection::Forward, 3), (PlaybackDirection::Backward, 7)] {
+            for step in [-1, 1] {
+                let mut t = PlaybackController::new();
+                t.setup(0, 10, 100);
+                t.set_playback_direction(direction, PlaybackStyle::Normal);
+                t.play();
+                t.update(35.0);
+                assert_eq!(t.get_whole_frame_no(), shown);
+                if step < 0 {
+                    t.prev_frame()
+                } else {
+                    t.next_frame()
+                }
+                assert_eq!((t.get_whole_frame_no(), t.get_frame_no()), (shown + step, (shown + step) as f32), "{direction:?} {step}");
             }
         }
     }
