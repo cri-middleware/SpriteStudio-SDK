@@ -70,7 +70,7 @@ plugins:
           - 50_features/70_placement.md: "Fitting an animation into a box the host laid out: `fit` (`contain`, `cover`, `none`), `align`, `frame`, `offset`, `scale` and flips, taking the box from the authored canvas and pivot, the arithmetic, and the coordinate space."
           - 50_features/80_ui_integration.md: "Using an animation as a button: `hitTestPart` and part outlines, UI states (`normal`, `hover`, `pressed`, `disabled`, `focused`) played from label sections, the selected state, reduced motion, the accessibility default, and differences between hosts."
         Troubleshooting:
-          - 60_troubleshooting/10_troubleshooting.md: "A table from symptom to cause and the page that explains it, name hashes that do not match, and MSVC link errors (`LNK2019`, `LNK2005`) and macOS `ld` duplicate symbols."
+          - 60_troubleshooting/10_troubleshooting.md: "A table from symptom to cause and the page that explains it, name hashes that do not match, and MSVC link errors (`LNK2019`, `LNK2005`) and duplicate symbols with `ld` on macOS and Linux."
 
 nav:
   - 🏠 Home: README.md
