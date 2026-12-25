@@ -217,22 +217,22 @@ impl<'a> Context<'a> {
     /// incoming animation's frame.
     ///
     /// Nothing moves while the character's clock is stopped or held, fades
-    /// included. The controllers are still updated with no elapsed time, which
-    /// is what reports a frame a seek has just landed on. A start is not
+    /// included, nor does a fixed playback play out time it still owes. A frame a
+    /// seek has just landed on is reported. A start is not
     /// reported until the clock runs: an animation started and held at once
     /// shows its first frame without firing it.
     pub fn update(&mut self, delta: f32) -> f32 {
         self.instance.updates += 1;
         let running = self.instance.clock.is_running();
-        let elapsed = if running { delta } else { 0.0 };
         for source in self.instance.sources.iter_mut() {
             if !source.has_real_animation() {
                 continue;
             }
-            if !running && source.controller.hold_start() {
-                continue;
+            if running {
+                source.controller.update(delta);
+            } else {
+                source.controller.update_held();
             }
-            source.controller.update(elapsed);
         }
 
         if running {
