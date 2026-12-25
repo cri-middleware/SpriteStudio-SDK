@@ -8,7 +8,7 @@ FrameData の各フィールドの定義は [FrameData スキーマ](https://git
 
 ## 1. SoA バッファ
 
-`ss_runtime_get_frame_data` を呼ぶと、そのフレームの全パーツ分の値が SoA バッファに書かれます（`SceneGraph` モードで書かれないバッファは §3）。Player はポインタと長さを受け取り、パーツのインデックスで直接読みます。バッファは、次に `ss_runtime_get_frame_data` を呼ぶまで有効です。
+`ss_runtime_get_frame_data` を呼ぶと、そのフレームの全パーツ分の値が SoA バッファに書かれます（`SceneGraph` モードで書かれないバッファは §3）。Player はポインタと長さを受け取り、パーツのインデックスで直接読みます。バッファは、次に `ss_runtime_get_frame_data` を呼ぶまで有効です。その前でも、`ss_runtime_setup_animation`、`ss_runtime_bind_resource`（とバインドまで行う読み込みの関数）、`ss_runtime_reset`、`ss_runtime_destroy` を呼ぶと無効になります。その後は、ポインタも値も前のフレームのものではありません。セットアップの直後は、ワールド行列がすべて単位行列です。フレームを組み立ててから読んでください。
 
 | バッファ | 関数 | 1 パーツあたり | 内容 |
 | :--- | :--- | :--- | :--- |
@@ -134,7 +134,7 @@ Brain も、アニメーションを 2 回再生し終えたあとは同じ決�
 
 Unity の Job System、Godot のマルチスレッドの RenderingServer、Unreal Engine の RenderThread のように、アニメーションの更新と、頂点の組み立てや描画を別のスレッドで行うエンジンでは、SoA バッファのポインタをそのまま描画のスレッドに渡すことがあります。
 
-**描画のスレッドがポインタを読んでいる間に `ss_runtime_destroy` を呼ぶと、解放済みのメモリを読んでクラッシュします。** Player を破棄するとき（`Destroy` / `Dispose` / デストラクタ）は、実行中の描画ジョブやスレッドの完了を待ってから（Unity の `JobHandle.Complete()` など）、`ss_runtime_destroy` を呼んでください。
+**描画のスレッドがポインタを読んでいる間に `ss_runtime_destroy` を呼ぶと、解放済みのメモリを読んでクラッシュします。** Player を破棄するとき（`Destroy` / `Dispose` / デストラクタ）は、実行中の描画ジョブやスレッドの完了を待ってから（Unity の `JobHandle.Complete()` など）、`ss_runtime_destroy` を呼んでください。バッファを無効にするほかの呼び出し（§1）の前にも、同じように待ってください。
 
 ### 4-2. FrameData のベクタを直接読む
 

@@ -8,7 +8,7 @@ Each FrameData field is defined in the [FrameData schema](https://github.com/cri
 
 ## 1. SoA buffers
 
-Calling `ss_runtime_get_frame_data` writes the values for every part of that frame into the SoA buffers (§3 lists the ones `SceneGraph` mode leaves unwritten). The Player receives a pointer and a length, and reads directly by part index. A buffer stays valid until the next call to `ss_runtime_get_frame_data`.
+Calling `ss_runtime_get_frame_data` writes the values for every part of that frame into the SoA buffers (§3 lists the ones `SceneGraph` mode leaves unwritten). The Player receives a pointer and a length, and reads directly by part index. A buffer stays valid until the next call to `ss_runtime_get_frame_data`, or until `ss_runtime_setup_animation`, `ss_runtime_bind_resource` (and the loading calls that bind), `ss_runtime_reset` or `ss_runtime_destroy`. After those, neither the pointers nor the values are the last frame's: right after a setup, every world matrix is the identity. Build a frame before reading again.
 
 | Buffer | Function | Per part | Contents |
 | :--- | :--- | :--- | :--- |
@@ -134,7 +134,7 @@ The Brain keeps to the same rule once an animation has played through twice. The
 
 In engines that update animation on one thread and build vertices and draw on another, such as Unity's Job System, Godot's multi-threaded RenderingServer and Unreal Engine's RenderThread, the SoA buffer pointers may be passed straight to the rendering thread.
 
-**If you call `ss_runtime_destroy` while the rendering thread is reading a pointer, it reads freed memory and crashes.** When you destroy the Player (`Destroy` / `Dispose` / destructor), wait for running drawing jobs and threads to finish (Unity's `JobHandle.Complete()` and so on), then call `ss_runtime_destroy`.
+**If you call `ss_runtime_destroy` while the rendering thread is reading a pointer, it reads freed memory and crashes.** When you destroy the Player (`Destroy` / `Dispose` / destructor), wait for running drawing jobs and threads to finish (Unity's `JobHandle.Complete()` and so on), then call `ss_runtime_destroy`. The other calls that end a buffer (§1) need the same wait.
 
 ### 4-2. Reading FrameData vectors directly
 

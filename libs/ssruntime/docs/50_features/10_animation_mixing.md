@@ -225,7 +225,7 @@ for (int i = 0; i < n; ++i) {
 
 ## 7. C-API reference
 
-Get the reason for a failure with `ss_runtime_get_last_error(ctx)`. Functions that return `float` use `NaN` to signal failure so that a valid `0.0` can be told apart from "that track or source does not exist". Test with `isnan` in C and `Number.isNaN` in JavaScript. The integer reads use a value the setting never reads back as.
+When a call that changes something fails, get the reason with `ss_runtime_get_last_error(ctx)`. The reads (`get_*`, `is_*` and `just_looped`) record none ([Loading and Initialization §4-2](../30_core/10_initialization.md#4-2-failure-reasons)). Functions that return `float` use `NaN` to signal failure so that a valid `0.0` can be told apart from "that track or source does not exist". Test with `isnan` in C and `Number.isNaN` in JavaScript. The integer reads use a value the setting never reads back as.
 
 ### 7-1. Tracks
 

@@ -169,7 +169,7 @@ So **`FrameData.cells` does not tell you whether a cell override took effect** (
 
 ## 6. C-API reference
 
-On failure, functions return `false` (or `-1`); get the reason with `ss_runtime_get_last_error(ctx)`. `priority_mode` is always `0` = `OverwriteOnNextKeyframe` / `1` = `HoldUntilNextAnimation` / `2` = `Permanent` (§1-3), and an out-of-range value gives `false`.
+On failure, functions return `false`; get the reason with `ss_runtime_get_last_error(ctx)`. `ss_runtime_find_part_index` returns `-1` and records no reason. `priority_mode` is always `0` = `OverwriteOnNextKeyframe` / `1` = `HoldUntilNextAnimation` / `2` = `Permanent` (§1-3), and an out-of-range value gives `false`.
 
 | Function | Arguments | Notes |
 |---|---|---|

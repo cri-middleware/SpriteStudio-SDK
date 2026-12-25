@@ -152,7 +152,7 @@ A failed C-API call that takes a Context emits one `ERROR` line, prefixed with t
 
 ### 4-2. Failure reasons
 
-A C-API call that fails reports the failure through its return value (`false`, `-1`, `NaN` and so on). Get the reason as a numeric code with `ss_runtime_get_last_error(context)` right after the call, and turn it into text with `ss_runtime_error_message(code)`. Code `0` means success. The log is for callers that do not check return values, and it reports the same failures as `ss_runtime_get_last_error`.
+A C-API call that fails reports the failure through its return value (`false`, `-1`, `NaN` and so on). Get the reason as a numeric code with `ss_runtime_get_last_error(context)` right after the call, and turn it into text with `ss_runtime_error_message(code)`. Code `0` means success. **A function that only looks something up or reads a setting records no reason**: `ss_runtime_find_part_index` returning `-1`, or `ss_runtime_get_track_frame` returning `NaN`, leaves the code of an earlier call in place. There the return value is the whole answer. The log is for callers that do not check return values, and it reports the same failures as `ss_runtime_get_last_error`.
 
 `ss_resource_create_*` and `ss_effect_slot_create` take no Context, so they have neither the log nor `ss_runtime_get_last_error`: returning `nullptr` is the whole report. `ss_resource_create_*` returns `nullptr` only when `ptr` is `nullptr` or the ssab's version differs from the one the Brain reads (empty or corrupted bytes are not detected; §2). To tell the user about a version mismatch, show the Brain's version (`ss_runtime_ssab_schema_version()`) next to the ssab's `version()`.
 
