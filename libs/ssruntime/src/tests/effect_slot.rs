@@ -101,3 +101,28 @@ fn an_effect_that_turns_independent_carries_on_from_where_it_is() {
     assert!(turned.is_independent());
     assert!(!plans[10].is_empty() && plans[10] != plans[0], "fixture sanity: a restart at frame 10 would show");
 }
+
+/// Moving backward the parent is on the key's frame until it reaches the one
+/// before, so the key is the active one while the playhead is already below it.
+#[test]
+fn a_synced_effect_shows_until_a_backward_parent_has_left_its_key() {
+    prepare();
+    let input_buf = std::fs::read(fixture("overall/Effect.ssab")).expect("read pack");
+    let ssab_data = SsabData::load_copy(&input_buf).expect("Failed to load SsabData");
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.expect("Failed to load resource");
+    let binary = unsafe { ssab::ssab::ss::format::root_as_ss_anime_binary_unchecked(ssab_data.as_slice()) };
+    let hash = binary.parts().iter().find_map(|p| p.part_type_as_part_type_effect().map(|e| e.ref_effect_name_hash())).expect("fixture sanity: Effect has an effect part");
+
+    let mut slot = EffectSlot::new(&resource, hash, 1).expect("effect slot");
+    let mut plan = |parent_frame: f32| {
+        let ev = crate::types::ss_effect_event_info { event_frame: 20, start_time: 10, speed: 1.0, independent: false, is_synthetic_default: false };
+        let r = slot.step(ev, parent_frame, 1.0 / 60.0, 60.0, false, false, 2, true);
+        if r.visible { unsafe { std::slice::from_raw_parts(r.draw_plan_buf, r.draw_plan_len) }.to_vec() } else { Vec::new() }
+    };
+    let on_key = plan(20.0);
+    assert!(!on_key.is_empty(), "fixture sanity: the effect shows on its key");
+    assert!(plan(20.5) != on_key, "fixture sanity: and moves on from it");
+    assert_eq!(plan(19.5), on_key);
+    assert_eq!(plan(19.01), on_key);
+    assert!(plan(19.0).is_empty(), "the key is not reached yet on the frame before it");
+}

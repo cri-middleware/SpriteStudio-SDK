@@ -482,7 +482,12 @@ impl PlaybackController {
         self.playback_direction = direction;
         self.playback_style = style;
 
-        self.playback_forward = if self.playback_direction == PlaybackDirection::Forward { 1 } else { -1 };
+        let heading = direction as i32;
+        if heading != self.playback_forward {
+            // The time spent resting on the last frame of a leg is that leg's.
+            self.position = self.current_frame;
+        }
+        self.playback_forward = heading;
     }
 
     /// Sets the playback speed as a multiple of the effective frame rate.
@@ -717,9 +722,9 @@ impl PlaybackController {
         let start = if frame_no >= 0.0 { frame_no } else { start };
         // An instance child is started where its slot has just put it, which has
         // settled the whole frame too.
-        if start != self.current_frame {
-            self.put(start);
-        }
+        let whole = if start == self.current_frame { self.whole_frame } else { floorf(start) as i32 };
+        self.put(start);
+        self.whole_frame = whole;
         self.head_out();
         self.needs_evaluation = true;
         self.start_pending = true;
@@ -1475,6 +1480,42 @@ mod tests {
         assert_eq!(t.get_whole_frame_no(), 3);
         t.update(10.0);
         assert_eq!(t.get_whole_frame_no(), 2);
+    }
+
+    /// The playhead rests on the last frame of a leg, and what is left of that
+    /// time is not the next playback's.
+    #[test]
+    fn playing_on_from_a_rest_stays_in_the_section() {
+        use PlaybackDirection::{Backward, Forward};
+        use PlaybackStyle::{Normal, PingPong};
+        for (start, end) in [(0, 4), (5, 9)] {
+            for (direction, style) in [(Forward, PingPong), (Backward, PingPong), (Forward, Normal), (Backward, Normal)] {
+                for next in [Forward, Backward] {
+                    for replay in [false, true] {
+                        for updates in 0..60 {
+                            let mut t = PlaybackController::new();
+                            t.setup(0, 20, 100);
+                            t.set_animation_section(start, end);
+                            t.set_playback_direction(direction, style);
+                            t.play();
+                            for _ in 0..updates {
+                                t.update(3.5);
+                            }
+                            t.set_playback_direction(next, style);
+                            if replay {
+                                t.play();
+                                assert_eq!(t.get_whole_frame_no(), if next == Forward { start } else { end });
+                            }
+                            for _ in 0..3 {
+                                let frame = t.update(3.5);
+                                assert!(frame >= start as f32 && frame < end as f32 + 1.0, "{frame} after {updates} updates of {start}..={end} {direction:?} {style:?}, then {next:?}, replay {replay}");
+                                assert!((start..=end).contains(&t.get_whole_frame_no()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

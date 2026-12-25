@@ -320,11 +320,13 @@ impl<'a> EffectSlot<'a> {
                 self.accumulated_time += delta_frames * speed;
             }
         } else {
+            // Moving backward, the parent is still on the key's frame until it reaches
+            // the one before it.
             let elapsed = parent_frame - event_frame as f32;
-            if elapsed < 0.0 {
+            if elapsed <= -1.0 {
                 return crate::types::ss_effect_step_result::not_visible();
             }
-            self.accumulated_time = elapsed * speed + start_time as f32;
+            self.accumulated_time = elapsed.max(0.0) * speed + start_time as f32;
         }
         let relative_frame = self.accumulated_time;
 
