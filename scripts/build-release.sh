@@ -18,7 +18,7 @@
 # re-decides any of them: the tag is read from the checkout this is running in,
 # and the artifacts are read from the directory they were put in.
 #
-#   git checkout v7.0.0-beta.1                # which release
+#   git checkout v7.0.0                       # which release
 #   gh run download <id> -D artifacts         # which build's artifacts
 #   scripts/build-release.sh                  # this
 #
