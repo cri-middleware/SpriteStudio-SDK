@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Ping-pong playback turns smoothly between frames**: with an update shorter or longer than a frame, as at half speed or on a display faster than the animation, the playhead jumped by up to two frames at both ends, and a round trip took less time the finer the updates were. It now turns exactly at the ends, and a round trip takes the same time however it is cut up. Updates of whole frames give the frames they gave before, and every frame still reports its events once per pass. A Player that rounds the frame down for drawing shows the frame it turns on for less time than before.
+- **Playing again on the return leg of a ping-pong**: `ss_runtime_play`, `ss_runtime_play_with_start_frame` and `ss_runtime_set_animation_section` start on the outward leg. They kept the backward heading, so an animation set to play once ended on the first update.
+- **With frame skip off, nothing moves while paused or stopped**: after updates longer than a frame, the animation went on playing the leftover time while it was held. Playing, seeking and setting a section now drop that time too, where the next playback ran fast.
+
 ## [7.0.0] - 2026-12-24
 
 ### Added

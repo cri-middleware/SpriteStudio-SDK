@@ -293,3 +293,30 @@ fn an_animation_laid_while_held_reports_its_start_once_the_clock_runs() {
         }
     }
 }
+
+/// With frame skip off, the time a late update leaves over is played out frame by
+/// frame, but only while the character's clock runs.
+#[test]
+fn a_held_clock_plays_out_no_time_a_fixed_playback_owes() {
+    prepare();
+    let data = std::fs::read(fixture("overall/UserData.ssab")).expect("read pack");
+    let ssab_data = SsabData::load_copy(&data).unwrap();
+    let resource = unsafe { AnimationResource::new(ssab_data.as_slice()) }.unwrap();
+    let name = resource.get_animation_names().first().cloned().expect("an animation");
+    type Hold<'a> = (&'static str, fn(&mut Context<'a>));
+    let holds: [Hold; 2] = [("pause", |ctx| ctx.pause()), ("stop", |ctx| ctx.stop())];
+    for (how, hold) in holds {
+        let mut ctx = Context::new();
+        ctx.bind_resource(&resource);
+        ctx.setup_animation(&name).unwrap();
+        ctx.set_skip_frames(false);
+        ctx.play();
+        assert_eq!(ctx.update(1000.0), 1.0);
+        hold(&mut ctx);
+        for _ in 0..5 {
+            assert_eq!(ctx.update(1000.0), 1.0, "{how}");
+        }
+        ctx.play();
+        assert_eq!(ctx.update(0.0), 0.0, "{how}, then play: nothing is owed any more");
+    }
+}
