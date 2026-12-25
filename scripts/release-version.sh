@@ -3,8 +3,8 @@
 # Print the release version -- the single source of truth for everything a
 # release is named after.
 #
-#   scripts/release-version.sh          # 7.0.0-beta.1
-#   v$(scripts/release-version.sh)      # v7.0.0-beta.1  -- the git tag
+#   scripts/release-version.sh          # 7.0.0
+#   v$(scripts/release-version.sh)      # v7.0.0  -- the git tag
 #
 # It is `[workspace.package] version` in Cargo.toml, and nothing else. Every
 # crate in the workspace inherits it (`version.workspace = true`), and every
