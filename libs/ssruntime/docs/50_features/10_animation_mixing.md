@@ -287,7 +287,7 @@ Get the reason for a failure with `ss_runtime_get_last_error(ctx)`. Functions th
 
 ## 8. WebAssembly
 
-The WebAssembly bindings map one to one onto the C-API. Failures are thrown as exceptions. A read with no value is `undefined` whatever its type (`float`, integer, boolean or handle); the C-API's `NaN`, `-1` and `SS_RUNTIME_INVALID_HANDLE` are not used.
+The WebAssembly bindings map one to one onto the C-API. Failures are thrown as exceptions. A read with no value is `undefined` rather than the C-API's `NaN`, `-1` or `SS_RUNTIME_INVALID_HANDLE`, with these exceptions: `is_track_finished` and `track_just_looped` return `false`, `get_passed_event_index` returns `-1`, and `get_passed_event_source_handle` returns `4294967295` (the value of `SS_RUNTIME_INVALID_HANDLE`).
 
 ```typescript
 ctx.setup_animation("idle");

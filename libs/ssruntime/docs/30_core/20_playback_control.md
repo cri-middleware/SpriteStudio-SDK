@@ -227,7 +227,7 @@ class MyPlayer {
 | Function | Meaning | Lifetime | How to handle it |
 | :--- | :--- | :--- | :--- |
 | `ss_runtime_just_looped` | In the latest `update`, the playhead returned to the start (completed one cycle) | **Pulse**. Cleared on every `update` | Notify as is |
-| `ss_runtime_is_finished` | All the set loops have been played | **State**. Stays `true` until the next `play`, setup, or replacement of track 0 (below) | Notify **on the rising edge** |
+| `ss_runtime_is_finished` | All the set loops have been played | **State**. Stays `true` until the next `play`, setup, `ss_runtime_set_loop_count`, or replacement of track 0 (below) | Notify **on the rising edge** |
 
 - Even when one `update` completes several cycles (a large elapsed time with frame skip), `just_looped` is raised once.
 - `stop` does not raise `is_finished`. It is raised only when the set loop count has been played to the end.

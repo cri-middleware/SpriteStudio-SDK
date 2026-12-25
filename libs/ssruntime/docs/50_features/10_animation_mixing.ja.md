@@ -287,7 +287,7 @@ for (int i = 0; i < n; ++i) {
 
 ## 8. WebAssembly
 
-WebAssembly のバインディングは C-API と 1 対 1 です。失敗は例外で伝わります。値の無い読み取りは、`float` に限らず整数・真偽値・ハンドルも `undefined` になり、C-API の `NaN`・`-1`・`SS_RUNTIME_INVALID_HANDLE` は使いません。
+WebAssembly のバインディングは C-API と 1 対 1 です。失敗は例外で伝わります。値の無い読み取りは、C-API の `NaN`・`-1`・`SS_RUNTIME_INVALID_HANDLE` ではなく `undefined` になります。例外は次のとおりです。`is_track_finished` と `track_just_looped` は `false`、`get_passed_event_index` は `-1`、`get_passed_event_source_handle` は `4294967295`（`SS_RUNTIME_INVALID_HANDLE` の値）を返します。
 
 ```typescript
 ctx.setup_animation("idle");

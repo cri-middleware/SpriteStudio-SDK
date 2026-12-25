@@ -64,7 +64,7 @@ plugins:
           - 50_features/70_placement.md: "ホストがレイアウトした箱にアニメーションを収める方法。`fit`（`contain`・`cover`・`none`）、`align`、`frame`、`offset`、`scale`、反転、作画のキャンバスとピボットから箱を取ること、計算、座標の空間。"
           - 50_features/80_ui_integration.md: "アニメーションをボタンにする方法。`hitTestPart` とパーツの輪郭、ラベルの区間で再生する UI 状態（`normal`・`hover`・`pressed`・`disabled`・`focused`）、選択状態、reduced motion、読み上げの既定、ホストごとの違い。"
         トラブルシューティング:
-          - 60_troubleshooting/10_troubleshooting.md: "症状から原因と解説のページを引く表、名前のハッシュが合わないとき、MSVC のリンクエラー（`LNK2019`・`LNK2005`）と macOS の `ld` のシンボルの重複。"
+          - 60_troubleshooting/10_troubleshooting.md: "症状から原因と解説のページを引く表、名前のハッシュが合わないとき、MSVC のリンクエラー（`LNK2019`・`LNK2005`）と、macOS と Linux の `ld` のシンボルの重複。"
 
 nav:
   - 🏠 ホーム: README.md
