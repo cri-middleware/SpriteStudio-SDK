@@ -87,6 +87,23 @@ pub fn validate_file_path(file: &str, dir: &std::path::Path) -> Result<(), crate
     Ok(())
 }
 
+/// Whether `path`, joined to a directory, stays in it, read as the host reads
+/// paths. Nothing has to exist, and symbolic links are not followed.
+#[cfg(feature = "native")]
+pub(crate) fn stays_within(path: &std::path::Path) -> bool {
+    use std::path::Component;
+    let mut depth = 0usize;
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::Normal(_) => depth += 1,
+            Component::ParentDir if depth > 0 => depth -= 1,
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return false,
+        }
+    }
+    true
+}
+
 #[cfg(feature = "native")]
 pub fn get_ssab_output_directory(sspj_path: &std::path::Path, embedded: bool) -> Result<std::path::PathBuf, crate::ConverterError> {
     let suffix = if embedded { "_emb" } else { "" };
@@ -205,6 +222,21 @@ mod test {
         assert_eq!(asset_path_parent("font/RoundedMPlus.fnt"), Some("font"));
         assert_eq!(asset_path_parent("font/nested/RoundedMPlus.fnt"), Some("font/nested"));
         assert_eq!(asset_path_parent("RoundedMPlus.fnt"), None);
+    }
+
+    #[test]
+    #[cfg(feature = "native")]
+    fn stays_within_reads_a_path_as_the_host_does() {
+        let stays = |path: &str| stays_within(std::path::Path::new(path));
+        for path in ["a.png", "./a.png", "images/a.png", "images/../a.png", ""] {
+            assert!(stays(path), "{path}");
+        }
+        for path in ["../a.png", "images/../../a.png", "../project/a.png", "/a.png"] {
+            assert!(!stays(path), "{path}");
+        }
+        for path in ["..\\a.png", "C:\\a.png", "C:a.png"] {
+            assert_eq!(stays(path), !cfg!(windows), "{path}");
+        }
     }
 
     #[cfg(feature = "native")]

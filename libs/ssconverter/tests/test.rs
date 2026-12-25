@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use rayon::prelude::*;
-    use ssconverter::{BinaryKind, ConverterConfig, convert_sspj_to_ssab_files};
+    use ssconverter::{BinaryKind, ConvertedFiles, ConverterConfig, ConverterError, convert_sspj_to_ssab_files};
     use std::path::{Path, PathBuf};
 
     static TARGET_SSPJ_FILES: [&str; 5] = ["tests/ParticleEffect/ParticleEffect.sspj", "tests/allAttributeV7/allAttributeV7.sspj", "tests/allPartsV7/allPartsV7.sspj", "tests/overall/overall.sspj", "tests/Doll/Doll.sspj"];
@@ -184,6 +184,78 @@ mod tests {
         assert!(project.join("Ringo.ssab").exists());
         assert_eq!(modified, authored);
         assert_eq!(after, before);
+    }
+
+    /// Copies `tests/<project>` to a scratch folder named for the test, next to
+    /// which nothing else lives, and returns the copy.
+    fn copy_of(project: &str, test: &str) -> PathBuf {
+        fn copy(from: &Path, to: &Path) {
+            std::fs::create_dir_all(to).unwrap();
+            for entry in std::fs::read_dir(from).unwrap() {
+                let entry = entry.unwrap();
+                let to = to.join(entry.file_name());
+                if entry.path().is_dir() { copy(&entry.path(), &to) } else { std::fs::copy(entry.path(), &to).map(|_| ()).unwrap() }
+            }
+        }
+        let scratch = get_test_base_path().join("target").join(test);
+        if scratch.exists() {
+            std::fs::remove_dir_all(&scratch).unwrap();
+        }
+        copy(&get_test_base_path().join("tests").join(project), &scratch.join(project));
+        scratch.join(project)
+    }
+
+    fn edit(file: &Path, from: &str, to: &str) {
+        let text = std::fs::read_to_string(file).unwrap();
+        assert!(text.contains(from), "{} does not hold {from:?}", file.display());
+        std::fs::write(file, text.replace(from, to)).unwrap();
+    }
+
+    fn convert_to(sspj: &Path, output: Option<&Path>, embedded: bool) -> Result<ConvertedFiles, ConverterError> {
+        let mut config = ConverterConfig::default();
+        config.output = output.map(|o| o.as_os_str().to_os_string());
+        config.convert_config.embedded = embedded;
+        convert_sspj_to_ssab_files(sspj, &config, &|_msg: &str| {})
+    }
+
+    /// An image can sit in the project and still be named by a path that leaves
+    /// the image folder. The copy keeps that path, so it would land beside the output.
+    #[test]
+    fn an_asset_is_not_copied_out_of_the_output() {
+        let project = copy_of("Ringo", "ssab_escaping_asset_test_output");
+        std::fs::create_dir_all(project.join("images")).unwrap();
+        std::fs::create_dir_all(project.join("tex")).unwrap();
+        std::fs::rename(project.join("Ringo.png"), project.join("tex/Ringo.png")).unwrap();
+        edit(&project.join("Ringo.ssce"), "<imagePath>Ringo.png", "<imagePath>../tex/Ringo.png");
+        edit(&project.join("Ringo.sspj"), "<imageBaseDirectory></imageBaseDirectory>", "<imageBaseDirectory>images</imageBaseDirectory>");
+        let sspj = project.join("Ringo.sspj");
+        let deploy = project.parent().unwrap().join("deploy");
+
+        let e = convert_to(&sspj, Some(&deploy.join("out")), false).expect_err("the image would be written to deploy/tex");
+        assert!(e.to_string().contains("../tex/Ringo.png"), "{e}");
+        assert!(!deploy.join("tex").exists());
+        assert_eq!(std::fs::read_dir(deploy.join("out")).unwrap().count(), 0, "nothing is written for a conversion that fails");
+
+        // Embedded, it is not copied at all. Next to the project the path names the
+        // image itself, and there is nothing to write.
+        convert_to(&sspj, Some(&deploy.join("embedded")), true).expect("an embedded conversion copies nothing");
+        convert_to(&sspj, None, false).expect("the image is already where the path leads");
+        assert!(!deploy.join("tex").exists());
+    }
+
+    /// A bitmap font's page images are held to the project like every other image.
+    #[test]
+    fn a_font_page_outside_the_project_is_refused() {
+        let project = copy_of("allPartsV7", "ssab_font_page_test_output");
+        let scratch = project.parent().unwrap().to_path_buf();
+        std::fs::rename(project.join("font/RoundedMPlus_0.png"), scratch.join("outside.png")).unwrap();
+        edit(&project.join("font/RoundedMPlus.fnt"), "RoundedMPlus_0.png", "../../outside.png");
+        let sspj = std::fs::read_dir(&project).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_some_and(|e| e == "sspj")).unwrap();
+        for embedded in [false, true] {
+            let e = convert_to(&sspj, Some(&scratch.join("a/b")), embedded).expect_err("the page image is outside the project");
+            assert!(e.to_string().contains("outside.png"), "{e}");
+        }
+        assert!(!scratch.join("a/outside.png").exists());
     }
 
     /// `canvas_size` is the authored canvas, not the canvas minus the pivot. A pivot
