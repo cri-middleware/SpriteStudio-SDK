@@ -62,6 +62,7 @@ where
 {
     #[derive(Deserialize)]
     struct SequenceList {
+        #[serde(default)]
         sequence: Vec<SsSequence>,
     }
     Ok(SequenceList::deserialize(deserializer)?.sequence)
@@ -79,6 +80,14 @@ mod tests {
 
     fn get_test_base_path() -> PathBuf {
         std::env::current_dir().expect("Failed to get the current directory").ancestors().nth(2).expect("Failed to get the base directory").to_path_buf()
+    }
+
+    #[test]
+    fn a_pack_without_sequences_loads_empty() {
+        for list in ["<sequenceList/>", "<sequenceList></sequenceList>"] {
+            let pack = SsSequencePack::load(&format!("<SpriteStudioSequencePack version=\"1.00.00\"><name>empty</name>{list}</SpriteStudioSequencePack>")).unwrap();
+            assert!(pack.sequence_list.is_empty());
+        }
     }
 
     #[test]

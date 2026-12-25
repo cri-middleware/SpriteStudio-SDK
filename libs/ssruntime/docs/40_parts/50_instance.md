@@ -29,8 +29,9 @@ for (InstanceChild& c : instance_children) {
 
     if (r.transitioned) {
         // The slot configured the child for the new key (section, direction, loop count);
-        // starting it is the host's. play() snaps it to the start of that section.
-        ss_runtime_play(c.child_ctx);
+        // starting it is the host's. Start it on the frame it shows, which is not the start
+        // of that section for a child that follows the parent's frame.
+        ss_runtime_play_with_start_frame(c.child_ctx, r.child_frame_no);
         reset_slots(*c.child);   // start the slots inside the child over too (§6)
         c.child->on_started();   // the host work that comes with the child starting (notifications and so on)
     }
@@ -48,8 +49,8 @@ for (InstanceChild& c : instance_children) {
 | Return value | Meaning |
 | :--- | :--- |
 | `visible` | Whether to draw the child in this frame |
-| `transitioned` | The slot met a new key and configured the child for it. **The slot does not start the child: call `ss_runtime_play` on it**, or an independently played child never advances. **Reset the slots inside the child too** (§6) |
-| `child_frame_no` | The frame number to draw the child at. **It includes a fraction. Use it without rounding** ([Playback Control §6-2](../30_core/20_playback_control.md#6-2-do-not-discard-the-fraction)). **Use it on a `transitioned` tick too.** The slot has already put the child at its section's first frame for the direction, which is where `ss_runtime_play` snaps it, and the value of a child that follows the parent's frame (a child without independent playback) follows the parent. Reading the child's frame after the `play` instead would put such a child back at its section start for that tick |
+| `transitioned` | The slot met a new key and configured the child for it. **The slot does not start the child: call `ss_runtime_play_with_start_frame` on it with `child_frame_no`**, or an independently played child never advances. **Reset the slots inside the child too** (§6) |
+| `child_frame_no` | The frame number to draw the child at. **It includes a fraction. Use it without rounding** ([Playback Control §6-2](../30_core/20_playback_control.md#6-2-do-not-discard-the-fraction)). **Use it on a `transitioned` tick too.** An independently played child starts at its section's first frame for the direction; the value of a child that follows the parent's frame (a child without independent playback) follows the parent. Starting the child with `ss_runtime_play` instead puts such a child back at its section start for that tick, and its own instances and effects with it |
 | `child_looped` | An independently played child completed one cycle (§4) |
 | `independent` | Whether the child plays independently |
 

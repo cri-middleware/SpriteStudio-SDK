@@ -396,6 +396,7 @@ impl<'a> Context<'a> {
         self.eval.fb.reset();
         self.eval.frame_data_ready = false;
         self.instance.collapse_to_track_zero();
+        self.instance.clock = CharacterClock::default();
         // A teardown, not an animation change: the host's playback policy goes
         // with it, which `collapse_to_track_zero` alone would have carried over.
         self.instance.tracks[0].policy = eval::playback_controller::PlaybackPolicy::DEFAULT;
