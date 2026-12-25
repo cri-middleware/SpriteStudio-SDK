@@ -169,7 +169,7 @@ C-API はパーツを **インデックス**（`part_index`）で指定します
 
 ## 6. C-API の一覧
 
-失敗したときは `false`（か `-1`）を返し、理由は `ss_runtime_get_last_error(ctx)` で取れます。`priority_mode` はどれも `0` = `OverwriteOnNextKeyframe` / `1` = `HoldUntilNextAnimation` / `2` = `Permanent`（§1-3）で、範囲外の値は `false` になります。
+失敗したときは `false` を返し、理由は `ss_runtime_get_last_error(ctx)` で取れます。`ss_runtime_find_part_index` は `-1` を返し、理由は残しません。`priority_mode` はどれも `0` = `OverwriteOnNextKeyframe` / `1` = `HoldUntilNextAnimation` / `2` = `Permanent`（§1-3）で、範囲外の値は `false` になります。
 
 | 関数 | 引数 | 備考 |
 |---|---|---|

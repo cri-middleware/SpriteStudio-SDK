@@ -354,7 +354,9 @@ function build_mask_writers(frame) -> [MaskWriter]:
 
 **Drawing the coverage bitmap (every frame)**
 
-Draw each writer's shape into an offscreen RGBA8 viewport with additive blending. The bits do not overlap, so adding them is a bitwise OR. Draw each writer in a color that has only its own bit set.
+Draw each writer's shape into an offscreen RGBA8 viewport with additive blending. Each writer has a bit of its own, so adding them is a bitwise OR. Draw each writer in a color that has only its own bit set.
+
+**This holds only while the triangles of one writer do not overlap each other.** Where they do, as in a mesh folded over by its bones or a vertex deformation that crosses its corners, the same bit is added twice and carries into the next one, so those pixels read as another writer's mask.
 
 ```
 function render_coverage_bitmap(writers, frame) -> Bitmap:

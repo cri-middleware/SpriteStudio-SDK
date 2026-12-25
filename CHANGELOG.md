@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A sequence pack with no sequences converts**: a `.ssqe` with an empty list failed the whole project.
 - **`ss_runtime_reset` stops playback**: `ss_runtime_is_clock_playing` and `ss_runtime_is_clock_pausing` kept their values until the next resource or animation was set.
 - **Starting an instance child in the Player Porting Guide**: the sample starts the child with `ss_runtime_play_with_start_frame` at `child_frame_no`. With `ss_runtime_play`, the instances and effects inside a child that follows the parent's frame were looked up at the start of its section for that tick.
+- **Three statements in the Player Porting Guide**: the buffers of a frame end with a setup, a bind, a reset or a destroy too, not only with the next `ss_runtime_get_frame_data`; lookups and reads that answer `-1` or `NaN` record no reason for `ss_runtime_get_last_error`; and adding up the mask bits works only while the triangles of one mask do not overlap each other. The runtime does not change.
 
 ## [7.0.0] - 2026-12-24
 

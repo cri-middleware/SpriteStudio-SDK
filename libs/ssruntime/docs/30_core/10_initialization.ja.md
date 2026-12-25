@@ -152,7 +152,7 @@ Context を取る C-API の呼び出しは、失敗するとどの関数で失�
 
 ### 4-2. 失敗の理由
 
-失敗する C-API の呼び出しは、戻り値（`false`・`-1`・`NaN` など）で失敗を伝えます。理由は、その直後に `ss_runtime_get_last_error(context)` で数値のコードとして取り、`ss_runtime_error_message(code)` で文言にします。コード `0` は成功です。ログは戻り値を確かめない呼び出し側のためのもので、`ss_runtime_get_last_error` と同じ失敗を報告します。
+失敗する C-API の呼び出しは、戻り値（`false`・`-1`・`NaN` など）で失敗を伝えます。理由は、その直後に `ss_runtime_get_last_error(context)` で数値のコードとして取り、`ss_runtime_error_message(code)` で文言にします。コード `0` は成功です。**検索や設定の読み出しだけの関数は、理由を残しません。** `ss_runtime_find_part_index` が `-1` を、`ss_runtime_get_track_frame` が `NaN` を返しても、コードは前の呼び出しのままです。この場合は、戻り値がすべてです。ログは戻り値を確かめない呼び出し側のためのもので、`ss_runtime_get_last_error` と同じ失敗を報告します。
 
 Context を取らない `ss_resource_create_*` と `ss_effect_slot_create` には、ログも `ss_runtime_get_last_error` もありません。`nullptr` を返すことが失敗の報告のすべてです。`ss_resource_create_*` が `nullptr` を返すのは、`ptr` が `nullptr` のときと、ssab の版が Brain の読む版と違うときだけです（空や壊れたバイト列は検出しません。§2）。版の不一致を利用者に伝えるときは、Brain の版（`ss_runtime_ssab_schema_version()`）と ssab の `version()` を並べてください。
 
