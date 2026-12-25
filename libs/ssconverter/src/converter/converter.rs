@@ -219,6 +219,15 @@ where
         }
     }
 
+    let project_dir = path.parent().unwrap_or(std::path::Path::new(""));
+    let assets = if config.convert_config.embedded { Default::default() } else { crate::utils::get_assets_of_ssab_files(&convert_result, &sspj) };
+    // Before anything is written, so a refused project leaves nothing behind.
+    for (dst_rel_path, src_rel_path) in &assets {
+        if !crate::utils::stays_within(std::path::Path::new(dst_rel_path)) && !is_same_file(&project_dir.join(src_rel_path), &outdir_path.join(dst_rel_path)) {
+            return Err(crate::ConverterError::ConversionFailed(format!("The asset would be written outside the output directory: {}. Keep it in the image folder, or embed the assets", dst_rel_path)));
+        }
+    }
+
     on_log(&format!("Generating {} binary files...", convert_result.len()));
     par_iter!(convert_result).try_for_each(|(name, data)| {
         if should_stop.load(Ordering::Relaxed) {
@@ -252,10 +261,8 @@ where
 
     let mut asset_paths = Vec::new();
     if !config.convert_config.embedded {
-        let assets = crate::utils::get_assets_of_ssab_files(&convert_result, &sspj);
         asset_paths = assets.keys().map(std::path::PathBuf::from).collect();
         asset_paths.sort();
-        let project_dir = path.parent().unwrap_or(std::path::Path::new(""));
         on_log("Copying referenced assets...");
         assets
             .iter()

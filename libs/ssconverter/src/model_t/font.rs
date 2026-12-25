@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-pub fn convert_font_bitmaps(charmap_dic: &HashMap<String, &sspj::sscharmap::SsCharMap>) -> Result<Vec<ssab::ssab::ss::format::FontBitmapT>, crate::ConverterError> {
+pub fn convert_font_bitmaps(charmap_dic: &HashMap<String, &sspj::sscharmap::SsCharMap>, asset_provider: &dyn crate::asset_provider::AssetProvider) -> Result<Vec<ssab::ssab::ss::format::FontBitmapT>, crate::ConverterError> {
     let mut v = charmap_dic
         .iter()
         .map(|(key, charmap)| {
@@ -40,6 +40,9 @@ pub fn convert_font_bitmaps(charmap_dic: &HashMap<String, &sspj::sscharmap::SsCh
             // The `.fnt` names its page textures relative to the charmap file, so they are rebased on
             // the charmap's directory. `/` is the separator on every host — see `join_asset_path`.
             let name_textures = pages.into_iter().map(|p| crate::utils::join_asset_path(parent_path.unwrap_or_default(), &p.file)).collect::<Vec<_>>();
+            for name in &name_textures {
+                asset_provider.validate_asset(name)?;
+            }
             if name_textures.is_empty() {
                 bitmap.name_texture_hash = None;
                 bitmap.name_texture = None;
@@ -99,6 +102,21 @@ mod tests {
     use sspj::sscharmap::{SsCharMap, SsCharMapChar, SsCharMapCommon, SsCharMapInfo, SsCharMapPage};
     use sspj::sstypes::{SsIRect, SsPoint2};
 
+    /// A project that holds whatever is asked for.
+    struct AnyAsset;
+
+    impl crate::asset_provider::AssetProvider for AnyAsset {
+        fn validate_asset(&self, _path: &str) -> Result<(), crate::ConverterError> {
+            Ok(())
+        }
+        fn read_asset(&self, _path: &str) -> Result<Vec<u8>, std::io::Error> {
+            unreachable!("the conversion of a font reads no image")
+        }
+        fn load_sspj(&self) -> Result<sspj::sspj::SsProject, sspj::sspj_error::SspjError> {
+            unreachable!("the conversion of a font loads no project")
+        }
+    }
+
     #[test]
     fn test_convert_font_bitmaps() {
         let mut charmap_dic = HashMap::new();
@@ -111,7 +129,7 @@ mod tests {
 
         charmap_dic.insert("MockFontData".to_string(), &mock_charmap);
 
-        let result = convert_font_bitmaps(&charmap_dic).expect("convert");
+        let result = convert_font_bitmaps(&charmap_dic, &AnyAsset).expect("convert");
 
         assert_eq!(result.len(), 1);
         let bitmap = &result[0];
@@ -159,7 +177,7 @@ mod tests {
         }
         let charmap_dic = HashMap::from([("mock.fnt".to_string(), &mock_charmap)]);
 
-        let e = convert_font_bitmaps(&charmap_dic).expect_err("a glyph above U+FFFF must be reported");
+        let e = convert_font_bitmaps(&charmap_dic, &AnyAsset).expect_err("a glyph above U+FFFF must be reported");
 
         let message = e.to_string();
         assert!(message.contains("mock.fnt") && message.contains("U+20BB7"), "{message}");
@@ -174,7 +192,7 @@ mod tests {
         }
         let charmap_dic = HashMap::from([("mock.fnt".to_string(), &mock_charmap)]);
 
-        let result = convert_font_bitmaps(&charmap_dic).expect("convert");
+        let result = convert_font_bitmaps(&charmap_dic, &AnyAsset).expect("convert");
 
         let ids: Vec<u16> = result[0].table_data.as_ref().unwrap().iter().map(|g| g.id).collect();
         assert_eq!(ids, [0x0BB7]);
@@ -192,7 +210,7 @@ mod tests {
         // rebased on that directory and must read the same on every host OS.
         charmap_dic.insert("font/nested/mock.fnt".to_string(), &mock_charmap);
 
-        let result = convert_font_bitmaps(&charmap_dic).expect("convert");
+        let result = convert_font_bitmaps(&charmap_dic, &AnyAsset).expect("convert");
 
         let name_texture = result[0].name_texture.as_ref().unwrap();
         assert_eq!(name_texture, &["font/nested/mock_0.png".to_string(), "font/nested/mock_1.png".to_string()]);
@@ -219,7 +237,7 @@ mod tests {
         let mut charmap_dic = HashMap::new();
         charmap_dic.insert("RoundedMPlus".to_string(), &charmap);
 
-        let result = convert_font_bitmaps(&charmap_dic).expect("convert");
+        let result = convert_font_bitmaps(&charmap_dic, &AnyAsset).expect("convert");
 
         assert_eq!(result.len(), 1);
         let bitmap = &result[0];
