@@ -77,14 +77,7 @@ impl<'a> Context<'a> {
         let metadata = &resource.animations[self.instance.primary_source().animation_idx as usize];
         let Some(events) = metadata.events else { return info };
 
-        let frame_no = self.instance.primary_source().controller.get_frame_no();
-        let frame_int = if frame_no < 0.0 {
-            -1
-        } else if frame_no >= u16::MAX as f32 {
-            u16::MAX as i32
-        } else {
-            frame_no as i32
-        };
+        let frame_int = self.instance.primary_source().controller.get_whole_frame_no().clamp(-1, u16::MAX as i32);
 
         // Forward scan: events are sorted by frame_index. Later matches override
         // earlier ones, so the loop naturally lands on the most-recent
@@ -156,14 +149,7 @@ impl<'a> Context<'a> {
 
         let Some(events) = metadata.events else { return info };
 
-        let frame_no = self.instance.primary_source().controller.get_frame_no();
-        let frame_int = if frame_no < 0.0 {
-            -1
-        } else if frame_no >= u16::MAX as f32 {
-            u16::MAX as i32
-        } else {
-            frame_no as i32
-        };
+        let frame_int = self.instance.primary_source().controller.get_whole_frame_no().clamp(-1, u16::MAX as i32);
 
         for i in 0..events.len() {
             let epf = events.get(i);

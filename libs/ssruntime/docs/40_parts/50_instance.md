@@ -107,7 +107,7 @@ When the child advances its own instance parts and effect parts (when it advance
 
 Draw the child at the DrawBatch (`kind == Instance`) that comes at the instance part's position in `draw_order`.
 
-- Build the child's FrameData by calling `ss_runtime_get_frame_data(child_ctx, frame)` on the child Context. `frame` is `r.child_frame_no` (truncated if you do not use sub-frames).
+- Build the child's FrameData by calling `ss_runtime_get_frame_data(child_ctx, frame)` on the child Context. `frame` is `r.child_frame_no`, or `ss_runtime_get_whole_frame_no(child_ctx)` if you do not use sub-frames ([Playback Control §6](../30_core/20_playback_control.md#6-sub-frames)).
 - The child's world matrices are values within the child animation. **Multiply by the instance part's world matrix as the root transform of the whole child.**
 - **Multiply the whole child by the instance part's opacity (`PartState.alpha`).** The child is a separate Context, so the Brain does not pass the parent's opacity to the child. **Do not apply the instance part's own part color to the child.** Opacity is the only thing passed down.
 - Do not draw the child when `visible` is false, or when the instance part is hidden and has no DrawBatch.

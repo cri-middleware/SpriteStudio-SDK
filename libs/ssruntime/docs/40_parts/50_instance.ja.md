@@ -107,7 +107,7 @@ const float slot_delta_seconds = parent_playing ? delta_seconds : 0.0f;
 
 `draw_order` の中でインスタンスパーツの位置に来た DrawBatch（`kind == Instance`）で、子を描きます。
 
-- 子の FrameData は、子の Context で `ss_runtime_get_frame_data(child_ctx, frame)` を呼んで作ります。`frame` は `r.child_frame_no`（サブフレームを使わないなら切り捨てた値）です。
+- 子の FrameData は、子の Context で `ss_runtime_get_frame_data(child_ctx, frame)` を呼んで作ります。`frame` は `r.child_frame_no` です。サブフレームを使わないなら `ss_runtime_get_whole_frame_no(child_ctx)` を渡します（[再生制御 §6](../30_core/20_playback_control.ja.md#6-サブフレーム)）。
 - 子のワールド行列は、子アニメーションの中での値です。**インスタンスパーツのワールド行列を、子全体の根元の変換として掛けてください。**
 - **インスタンスパーツの不透明度（`PartState.alpha`）を、子全体に掛けてください。** 子は別の Context なので、Brain は親の不透明度を子に伝えません。**インスタンスパーツ自身のパーツカラーは、子に掛けないでください。** 子に伝えるのは不透明度だけです。
 - `visible` が偽のとき、またはインスタンスパーツが非表示で DrawBatch に無いときは、子を描きません。

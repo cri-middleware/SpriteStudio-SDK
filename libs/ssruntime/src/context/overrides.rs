@@ -24,7 +24,7 @@ impl<'a> Context<'a> {
     /// override at set time so its own set-frame keyframe can be skipped through
     /// the update of its first evaluation (see `PriorityMode::OverwriteOnNextKeyframe`).
     fn override_set_frame(&self) -> i32 {
-        crate::eval::math::floorf(self.instance.primary_source().controller.get_frame_no()) as i32
+        self.instance.primary_source().controller.get_whole_frame_no()
     }
 
     /// The primary animation's part count — the range an override's part index

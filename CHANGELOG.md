@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`ss_runtime_get_whole_frame_no`** (`get_whole_frame_no` in Rust and JavaScript): the frame to pass to `ss_runtime_get_frame_data` when sub-frames are not drawn. A Player that rounds the frame down itself runs a frame ahead while playback moves backward.
+
 ### Fixed
-- **Ping-pong playback turns smoothly between frames**: with an update shorter or longer than a frame, as at half speed or on a display faster than the animation, the playhead jumped by up to two frames at both ends, and a round trip took less time the finer the updates were. It now turns exactly at the ends, and a round trip takes the same time however it is cut up. Updates of whole frames give the frames they gave before, and every frame still reports its events once per pass. A Player that rounds the frame down for drawing shows the frame it turns on for less time than before.
+- **Ping-pong playback takes the same time at every frame rate**: with an update shorter or longer than a frame, as at half speed or on a display faster than the animation, the playhead jumped by up to two frames at both ends, and a round trip took less time the finer the updates were. It now shows every frame once on the way out and once on the way back, as an instance part does and as SpriteStudio shows one. The frame at each end therefore shows for two frames' time in a row, and a round trip of 5 frames takes 10 where it took 8. Each end is still reported once.
+- **Backward playback shows every frame for the same time**: a Player that draws whole frames showed the first frame of a backward animation, or of a backward or ping-pong instance part at a speed other than 1, for no time or a frame too short. `ss_runtime_get_whole_frame_no` gives the frame to draw. Events of a frame passed backward come when the playhead reaches the frame, not when it leaves the one before.
+- **A seek to `NaN`** is ignored.
 - **Playing again on the return leg of a ping-pong**: `ss_runtime_play`, `ss_runtime_play_with_start_frame` and `ss_runtime_set_animation_section` start on the outward leg. They kept the backward heading, so an animation set to play once ended on the first update.
 - **With frame skip off, nothing moves while paused or stopped**: after updates longer than a frame, the animation went on playing the leftover time while it was held. Playing, seeking and setting a section now drop that time too, where the next playback ran fast.
 - **The converter writes nothing outside the output directory**: a project whose image path leads out of it, as `../tex/hero.png` does when the image lies beside the image folder, fails to convert with an error naming the path, and writes nothing. The image used to be copied next to the output directory. Embedding the assets is not affected, nor is a conversion whose copy would be the image itself.
