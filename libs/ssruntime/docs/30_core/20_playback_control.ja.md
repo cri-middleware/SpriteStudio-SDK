@@ -227,7 +227,7 @@ class MyPlayer {
 | 関数 | 意味 | 寿命 | 扱い方 |
 | :--- | :--- | :--- | :--- |
 | `ss_runtime_just_looped` | 直近の `update` で、再生ヘッドが先頭に戻った（1 周した） | **パルス**。`update` のたびに消える | そのまま通知する |
-| `ss_runtime_is_finished` | 設定したループ回数をすべて再生し終えた | **状態**。次の `play`・セットアップ・track 0 の差し替え（下記）まで `true` のまま | **立ち上がりを取って**通知する |
+| `ss_runtime_is_finished` | 設定したループ回数をすべて再生し終えた | **状態**。次の `play`・セットアップ・`ss_runtime_set_loop_count`・track 0 の差し替え（下記）まで `true` のまま | **立ち上がりを取って**通知する |
 
 - 1 回の `update` で複数周した場合（大きな経過時間とフレームスキップ）も、`just_looped` は 1 回です。
 - `is_finished` は `stop` では立ちません。設定したループ回数を最後まで再生したときだけです。

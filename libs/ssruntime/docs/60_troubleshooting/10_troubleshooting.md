@@ -50,10 +50,11 @@ Problems that often occur while building a Player, and their causes.
 - **Bcrypt.lib**
 - **Ntdll.lib**
 - **Ws2_32.lib**
+- **Synchronization.lib** (needed by `ssconverter.lib`)
 
-- **Visual Studio**: add the four above under Project Properties → Linker → Input → Additional Dependencies
-- **SCons**: `env.Append(LIBS=["Userenv", "Bcrypt", "Ntdll", "Ws2_32"])`
-- **CMake**: `target_link_libraries(<target> PRIVATE Userenv Bcrypt Ntdll Ws2_32)`
+- **Visual Studio**: add the five above under Project Properties → Linker → Input → Additional Dependencies
+- **SCons**: `env.Append(LIBS=["Userenv", "Bcrypt", "Ntdll", "Ws2_32", "Synchronization"])`
+- **CMake**: `target_link_libraries(<target> PRIVATE Userenv Bcrypt Ntdll Ws2_32 Synchronization)`
 
 ### 3-2. LNK2005 / LNK1169: duplicate symbols (linking both `ssruntime.lib` and `ssconverter.lib`)
 
@@ -64,7 +65,7 @@ ssruntime.windows.editor.x86_64.lib(...) : error LNK2005: ___rust_alloc is alrea
 godot.windows.editor.x86_64.exe : fatal error LNK1169: one or more multiply defined symbols found.
 ```
 
-**Cause**: each Rust static library contains the Rust runtime (the allocator and panic functions), so `__rust_alloc` / `rust_begin_unwind` / `rust_eh_personality` and others appear in both `.lib` files. The MSVC linker treats duplicates as errors; macOS is [§4-1](#4-1-duplicate-symbols-linking-both-libssruntimea-and-libssconvertera).
+**Cause**: each Rust static library contains the Rust runtime (the allocator and panic functions), so `__rust_alloc` / `rust_begin_unwind` / `rust_eh_personality` and others appear in both `.lib` files. The MSVC linker treats duplicates as errors; macOS is [§4-1](#4-1-duplicate-symbols-linking-both-libssruntimea-and-libssconvertera), and Linux is [§5-1](#5-1-multiple-definition-linking-both-libssruntimea-and-libssconvertera).
 
 **Fix**: add `/FORCE:MULTIPLE` to the link options of the final binary.
 
@@ -100,7 +101,7 @@ if env["platform"] == "windows":
 
 #### Effect on behavior
 
-The libraries are built with `panic = "abort"`, so `rust_begin_unwind` / `rust_eh_personality` are never actually used, and both allocators call MSVCRT's `malloc` / `free`, so they behave the same. Whichever definition is used, the behavior does not change.
+The linker keeps one definition of each duplicated symbol and uses it throughout the binary. The editor build of SpriteStudio Player for Godot is linked this way.
 
 ## 4. Link errors on macOS (ld)
 
@@ -117,7 +118,17 @@ ld: 1 duplicate symbols
 
 **Cause**: the same as §3-2.
 
-**Fix**: add `-Wl,-dead_strip` to the options of the final link, or link one of the two as a dynamic library. With `-dead_strip`, `ld` reports the duplicate as a warning and completes the link. As described in §3-2, there is no effect on behavior.
+**Fix**: add `-Wl,-dead_strip` to the options of the final link, or link one of the two as a dynamic library. With `-dead_strip`, `ld` reports the duplicate as a warning and completes the link. The effect on behavior is as described in §3-2.
+
+## 5. Link errors on Linux (GNU ld)
+
+### 5-1. Multiple definition (linking both `libssruntime.a` and `libssconverter.a`)
+
+**Symptom**: linking both static libraries into the same binary makes `ld` fail with `multiple definition of ...`.
+
+**Cause**: the same as §3-2.
+
+**Fix**: add `-Wl,--allow-multiple-definition` to the options of the final link. The effect on behavior is as described in §3-2.
 
 ---
 [Back to contents](../README.md)
