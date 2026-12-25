@@ -499,7 +499,9 @@ pub(crate) fn mix_tracks<'b>(sources: &[SourceState], layers: &[LayerState<'b>],
         let mut cur_dx = wide::f32x4::splat(0.0);
         let mut cur_dy = wide::f32x4::splat(0.0);
         let mut deform_present = false;
-        let mut flag = runtime::framedata::ss::runtime::UpdateAttributeFlags::empty();
+        // The discrete attributes are the primary's even at weight 0, and so are
+        // their flags. The mixed ones are added by the sources that take part.
+        let mut flag = primary_state.update_flag() - crate::eval::framedata::MIXED_ATTRIBUTES;
 
         for (t, track) in tracks.iter().enumerate() {
             // A silent track is not skipped: its sources still decide which

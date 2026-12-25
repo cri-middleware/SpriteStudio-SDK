@@ -97,6 +97,32 @@ fn fully_attributed_part_state(bias: f32) -> runtime::framedata::ss::runtime::Pa
     ps
 }
 
+/// The discrete attributes are the primary's however little it weighs, so the
+/// flags that tell a Player to read them have to come with them. A crossfade
+/// held on its first frame leaves the primary at weight 0.
+#[test]
+fn the_primary_s_discrete_flags_survive_a_weight_of_zero() {
+    use runtime::framedata::ss::runtime::UpdateAttributeFlags as F;
+
+    let discrete = F::AttributePartColor | F::AttributeShader;
+    let layer = |flag| {
+        let mut part = fully_attributed_part_state(0.0);
+        part.set_update_flag(flag);
+        let mut layer = LayerState::new();
+        layer.parts_vec.push(part);
+        layer.raw_vertex_deform.push(None);
+        layer
+    };
+    let layers = vec![layer(F::AttributePosX | discrete), layer(F::AttributeAlpha)];
+    let mut resolved = LayerState::new();
+
+    mix_single_track(&[mix_source(0.0), mix_source(1.0)], &layers, 0, &mut resolved);
+    assert_eq!(resolved.parts_vec[0].update_flag(), F::AttributeAlpha | discrete);
+
+    mix_single_track(&[mix_source(0.5), mix_source(0.5)], &layers, 0, &mut resolved);
+    assert_eq!(resolved.parts_vec[0].update_flag(), F::AttributePosX | F::AttributeAlpha | discrete);
+}
+
 /// Pins the full continuous/discrete split: all 27 continuous attributes
 /// must be weighted-summed and every discrete one must come from the
 /// primary verbatim. The narrower TRSA blend tests below would not notice a

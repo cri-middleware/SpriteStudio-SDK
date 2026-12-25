@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **With frame skip off, nothing moves while paused or stopped**: after updates longer than a frame, the animation went on playing the leftover time while it was held. Playing, seeking and setting a section now drop that time too, where the next playback ran fast.
 - **The converter writes nothing outside the output directory**: a project whose image path leads out of it, as `../tex/hero.png` does when the image lies beside the image folder, fails to convert with an error naming the path, and writes nothing. The image used to be copied next to the output directory. Embedding the assets is not affected, nor is a conversion whose copy would be the image itself.
 - **The converter checks a bitmap font's page images**: a `.fnt` that names an image outside the project folder is refused, as cell map images, external textures and sounds are.
+- **Parts color, shader and texture change of an animation at weight 0**: they show while track 0's main animation has no weight, as on the first frame of a crossfade held by a pause or with `ss_runtime_set_source_weight` at 0. The frame data held the values without the flags that tell a Player to use them.
 
 ## [7.0.0] - 2026-12-24
 
