@@ -105,7 +105,7 @@ When you set a color override on **a part with no parts color in its keyframes**
 
 ### 3-2. Cell override
 
-Affects **normal parts and mask parts**.
+Affects **normal parts and mask parts**. A 9-slice turned into a mask by `draw_as_mask` ([Mask §1-3](../40_parts/40_mask.md#1-3-part-roles-and-mask_influence)) counts as a mask part here; one that is drawn is not affected.
 
 Specify a cell as `(cellmap_name_hash, cell_name_hash)`. Make the hashes with `ss_runtime_hash_string()`. The cellmap name **does not include `.ssce`.**
 
