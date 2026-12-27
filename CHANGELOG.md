@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`ss_runtime_get_whole_frame_no`** (`get_whole_frame_no` in Rust and JavaScript): the frame to pass to `ss_runtime_get_frame_data` when sub-frames are not drawn. A Player that rounds the frame down itself runs a frame ahead while playback moves backward.
 
+### Changed
+- **The error for a text part set as a mask** no longer suggests a 9-slice part as the mask instead, because not every player masks with one. It suggests a shape or Mask part.
+
 ### Fixed
 - **Ping-pong playback takes the same time at every frame rate**: with an update shorter or longer than a frame, as at half speed or on a display faster than the animation, the playhead jumped by up to two frames at both ends, and a round trip took less time the finer the updates were. It now shows every frame once on the way out and once on the way back, as an instance part does and as SpriteStudio shows one. The frame at each end therefore shows for two frames' time in a row, and a round trip of 5 frames takes 10 where it took 8. Each end is still reported once.
 - **Backward playback shows every frame for the same time**: a Player that draws whole frames showed the first frame of a backward animation, or of a backward or ping-pong instance part at a speed other than 1, for no time or a frame too short. `ss_runtime_get_whole_frame_no` gives the frame to draw. Events of a frame passed backward come when the playhead reaches the frame, not when it leaves the one before. `ss_runtime_next_frame` and `ss_runtime_prev_frame` step from the frame that shows.
