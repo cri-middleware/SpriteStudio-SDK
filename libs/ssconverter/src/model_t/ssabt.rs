@@ -69,7 +69,7 @@ fn validate_text_masks(anime_pack: &sspj::ssae::SsAnimePack) -> Result<(), crate
     }
     let (noun, verb) = if names.len() == 1 { ("part", "is") } else { ("parts", "are") };
     Err(crate::ConverterError::ConversionFailed(format!(
-        "{}: text {} {} {} set as a mask, which the players do not support: such a part draws nothing and masks nothing. Use a shape, 9-slice or Mask part as the mask instead.",
+        "{}: text {} {} {} set as a mask, which the players do not support: such a part draws nothing and masks nothing. Use a shape or Mask part as the mask instead.",
         anime_pack.name,
         noun,
         names.join(", "),
@@ -339,7 +339,7 @@ mod tests {
         let e = validate_text_masks(&pack).expect_err("the runtime leaves a text mask out");
         let message = format!("{e}");
         assert!(message.contains(&format!("text part \"{name}\" is set as a mask")), "{message}");
-        assert!(message.contains("Use a shape, 9-slice or Mask part"), "the error says what to use instead: {message}");
+        assert!(message.contains("Use a shape or Mask part"), "the error says what to use instead: {message}");
     }
 
     #[test]
